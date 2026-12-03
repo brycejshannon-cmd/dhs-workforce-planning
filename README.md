@@ -12,7 +12,7 @@ An independent analysis of public data by Bryce Jacobs-Shannon. Not an official 
 | `index.html` | Front page with the three headline findings |
 | `report.html` | Interactive report: hiring requirement, attrition, time-to-hire and a cross-filtering drill-down |
 | `method.html` | Definitions, sources, assumptions and limits |
-| `briefing.pdf`, `briefing-full.pdf` | Two-page and five-page written briefings |
+| `briefing.pdf` | Two-page written briefing |
 | `DHS_Workforce_Hiring_Model.xlsx` | The projection as an Excel workbook with live formulas |
 | `scripts/refresh_data.py` | Downloads OPM data and rebuilds `data/dhs-data.js` |
 
