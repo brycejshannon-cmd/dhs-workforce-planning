@@ -68,6 +68,9 @@ def export(d):
     w, r = d["width"], d["rows"]
     fact = [[comp_id[r[i]], *r[i + 1:i + w]] for i in range(0, len(r), w) if r[i] in comp_id]
     n = write_csv("separations", ["ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count"], fact)
+    ow, ob = d["onboardWidth"], d["onboard"]
+    roster = [[comp_id[ob[i]], *ob[i + 1:i + ow]] for i in range(0, len(ob), ow) if ob[i] in comp_id]
+    write_csv("onboard", ["ComponentId", "OccupationId", "TenureId", "AgeId", "Count"], roster)
     for name, col, vals in (("occupation", "Occupation", d["occ"]), ("month", "Month", d["months"]), ("type", "Separation type", d["types"]),
                             ("tenure", "Tenure", d["bands"]), ("age", "Age", d["ages"]), ("state", "State", d["states"])):
         write_csv(name, [name.capitalize() + "Id", col], list(enumerate(vals)))
@@ -147,6 +150,10 @@ MEASURES = [
     m("Share under one year", "DIVIDE ( [Separations under one year], [Separations] )", "0%", "Attrition"),
     m("Quits", "CALCULATE ( [Separations], 'Separation type'[TypeId] = 0 )", "#,0", "Attrition"),
     m("Quit share", "DIVIDE ( [Quits], [Separations] )", "0%", "Attrition"),
+    m("Headcount", "SUM ( 'On-board'[Count] )", "#,0", "Roster", "On-board employees at September 30, 2026, from OPM's Employment file."),
+    m("Separations as % of headcount", "DIVIDE ( [Separations], [Headcount] )", "0.0%", "Roster",
+      "FY2026 separations divided by September 2026 headcount in the same filter."),
+    m("Share of headcount", "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )", "0.0%", "Roster"),
 ]
 for x in MEASURES:
     if x["formatString"] is None:
@@ -160,6 +167,7 @@ def model():
               ("Dropout", "Dropout", "double", H), ("FY2026 separations", "Separations", "int64", H), ("Deferred resignations", "DeferredResignations", "int64", H)]),
         table("Separations", "separations", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count")],
               measures=MEASURES),
+        table("On-board", "onboard", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "TenureId", "AgeId", "Count")]),
         table("Occupation", "occupation", [("OccupationId", "OccupationId", "int64", H), ("Occupation", "Occupation", "string")]),
         table("Month", "month", [("MonthId", "MonthId", "int64", H), ("Month", "Month", "string", {"sortByColumn": "MonthId"})]),
         table("Separation type", "type", [("TypeId", "TypeId", "int64", H), ("Separation type", "Separation type", "string", {"sortByColumn": "TypeId"})]),
@@ -177,6 +185,8 @@ def model():
             rel("Separations", "MonthId", "Month", "MonthId"), rel("Separations", "TypeId", "Separation type", "TypeId"),
             rel("Separations", "TenureId", "Tenure", "TenureId"), rel("Separations", "AgeId", "Age", "AgeId"),
             rel("Separations", "StateId", "State", "StateId"), rel("Component", "TrackId", "Track", "TrackId"),
+            rel("On-board", "ComponentId", "Component", "ComponentId"), rel("On-board", "OccupationId", "Occupation", "OccupationId"),
+            rel("On-board", "TenureId", "Tenure", "TenureId"), rel("On-board", "AgeId", "Age", "AgeId"),
             rel("Hiring stage", "TrackId", "Track", "TrackId")]
     return {"name": NAME, "compatibilityLevel": 1567, "model": {
         "culture": "en-US", "sourceQueryCulture": "en-US", "defaultPowerBIDataSourceVersion": "powerBI_V3",
@@ -303,6 +313,21 @@ def pages():
                M("Required entries on duty"), M("Tentative offers"), M("Time-to-hire (days)")]},
                title="Requirement by component", objects=wrap),
     ]
+    roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations by component, occupation, length of service and age. Filter, expand a component, then export from the visual's menu.") + [
+        slicer(24, 92, 296, 62, "Component", "Component", "Component", dropdown=True),
+        slicer(336, 92, 296, 62, "Occupation", "Occupation", "Occupational series", dropdown=True),
+        slicer(648, 92, 296, 62, "Tenure", "Tenure", "Length of service", dropdown=True),
+        slicer(960, 92, 296, 62, "Age", "Age", "Age", dropdown=True),
+        card(24, 166, 296, 90, "Headcount", "On board, September 2026"),
+        card(336, 166, 296, 90, "Separations", "Separations, FY2026"),
+        card(648, 166, 296, 90, "Separations as % of headcount", "Separations as % of headcount"),
+        card(960, 166, 296, 90, "Share under one year", "Leavers with under one year of service"),
+        visual("pivotTable", 24, 268, 640, 414, {"Rows": [C("Component", "Component"), C("Occupation", "Occupation")], "Columns": [C("Tenure", "Tenure")],
+               "Values": [M("Headcount")]}, title="Headcount by component and length of service (expand a row for occupations)"),
+        visual("tableEx", 676, 268, 580, 414, {"Values": [C("Occupation", "Occupation"), M("Headcount"), M("Separations"), M("Separations as % of headcount"),
+               M("Share under one year")]}, title="By occupational series", sort=(MEASURE_TABLE, "Headcount", "m", 2),
+               objects={**wrap, "columnWidth": [{"properties": {"value": lit(210)}, "selector": {"metadata": "Occupation.Occupation"}}]}),
+    ]
     attr = header("Attrition drill-down, FY2026", "DHS separations from OPM's record-level files, October 2025 to September 2026. Select any bar to filter the others; Ctrl+click to add.") + [
         slicer(940, 14, 316, 62, "Component", "Component", "Component", dropdown=True),
         card(24, 92, 296, 96, "Separations", "Separations"),
@@ -336,7 +361,7 @@ def pages():
                    {"properties": {"value": lit(280)}, "selector": {"metadata": "Hiring stage.Action"}}]}),
     ]
     out = []
-    for i, (title, vs) in enumerate((("Overview", overview), ("Attrition drill-down", attr), ("Time to hire", tth))):
+    for i, (title, vs) in enumerate((("Overview", overview), ("Roster", roster), ("Attrition drill-down", attr), ("Time to hire", tth))):
         out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
                     "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#f3f2f1")}}, "transparency": lit(0)}}]}}),
                     "filters": "[]", "visualContainers": vs})
