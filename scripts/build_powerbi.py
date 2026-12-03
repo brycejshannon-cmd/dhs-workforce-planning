@@ -309,9 +309,10 @@ def pages():
         card(960, 92, 296, 104, "Time-to-hire (days)", "Time-to-hire, weighted (days)"),
         visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
-        visual("tableEx", 536, 208, 720, 474, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
+        visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
                M("Required entries on duty"), M("Tentative offers"), M("Time-to-hire (days)")]},
                title="Requirement by component", objects=wrap),
+        text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
     ]
     roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations. Filter, expand a component for its occupations, and export from a visual's menu.") + [
         slicer(24, 92, 296, 62, "Component", "Component", "Component", dropdown=True),
