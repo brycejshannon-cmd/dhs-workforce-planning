@@ -9,9 +9,9 @@
 :root{
   color-scheme:light;
   --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
-  --border:rgba(11,11,11,.10); --bar:#1f2a44; --bar-ink:#ffffff; --accent:#257de0; --wash:rgba(37,125,224,.10);
+  --border:rgba(11,11,11,.10); --bar:#1f2a44; --bar-ink:#ffffff; --accent:#1b64be; --wash:rgba(37,125,224,.10);
   --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
-  --good:#006c10; --critical:#dc3c3d; --chip:#efefef;
+  --good:#006c10; --critical:#c62828; --neutral:#8a8a8a; --chip:#efefef;
   --font:"Segoe UI",system-ui,-apple-system,sans-serif;
 }
 @media (prefers-color-scheme:dark){
@@ -20,7 +20,7 @@
     --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
     --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
     --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
-    --good:#53c556; --critical:#eb6263; --chip:#303030;
+    --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
   }
 }
 :root[data-theme="dark"]{
@@ -28,7 +28,7 @@
   --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
   --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
   --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
-  --good:#53c556; --critical:#eb6263; --chip:#303030;
+  --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -42,7 +42,7 @@ header p{margin:0;opacity:.8;font-size:13px}
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:4px;overflow:hidden}
 .seg button{font:inherit;border:0;background:var(--surface);color:var(--ink);padding:6px 12px;cursor:pointer;border-right:1px solid var(--axis)}
 .seg button:last-child{border-right:0}
-.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+.seg button[aria-pressed="true"]{background:#1b64be;color:#fff;font-weight:600}
 select{font:inherit;padding:6px 8px;border:1px solid var(--axis);border-radius:4px;background:var(--surface);color:var(--ink)}
 .slicer>label.check{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .sel{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}
@@ -86,15 +86,17 @@ nav a.on{color:var(--ink);font-weight:600;border-top-color:var(--accent);backgro
 footer{padding:4px 20px 20px;max-width:1500px;margin:0 auto;color:var(--ink2);font-size:12px}
 footer a{color:var(--accent)}
 header a{color:var(--bar-ink);opacity:.85;font-size:13px}
-td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{text-decoration:underline}
+td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:hover{text-decoration:underline}
 .fbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end}
 .fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:200px;font-size:13px;color:var(--ink2)}
 .fchips button{font:inherit;font-size:12px;border:1px solid var(--accent);background:var(--wash);color:var(--ink);border-radius:12px;padding:3px 10px;cursor:pointer}
 @media (max-width:1000px){.c2,.c3{grid-column:span 6}.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
 @media (max-width:520px){.c2,.c3{grid-column:span 12}.sel{margin-left:0}}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#1b64be;padding:8px 12px;z-index:10;font-weight:600}.skip:focus{left:8px;top:8px}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header>
   <h1>DHS Workforce Hiring Report</h1>
   <p>Hiring requirement, attrition and time-to-hire by component. Independent analysis of public data; not an official DHS product.</p>
@@ -114,10 +116,10 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
     <select id="tgt"><option value="12">Sep 30, 2027</option><option value="18">Mar 31, 2028</option><option value="24">Sep 30, 2028</option></select></div>
   <div class="slicer"><span>Attrition basis</span>
     <label class="check" for="drp"><input type="checkbox" id="drp"> Exclude deferred resignations</label></div>
-  <div class="sel"><span id="selText">All components</span><button type="button" id="clear" hidden>Clear selection</button></div>
+  <div class="sel"><span id="selText" role="status" aria-live="polite">All components</span><button type="button" id="clear" hidden>Clear selection</button></div>
 </div>
 
-<main>
+<main id="main">
   <section class="page" id="p-overview">
     <div class="card kpi c2"><div class="lab" id="k-start-l">On board</div><div class="val" id="k-start"></div><div class="note">Civilian employees<span class="chip">OPM</span></div></div>
     <div class="card kpi c2"><div class="lab">Target end-strength</div><div class="val" id="k-target"></div><div class="note" id="k-target-n"></div></div>
@@ -148,11 +150,11 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
       <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--s2)"></i>Retired</span><span><i style="background:var(--s3)"></i>Moved to another agency</span><span><i style="background:var(--s4)"></i>Terminated or appointment expired</span><span><i style="background:var(--s5)"></i>Other</span></div>
       <div id="ch-type"></div></div>
     <div class="card c12"><h2 id="bm-title">DHS against other large agencies</h2><p class="sub">FY2026 separations over average on-board, agencies with 40,000 or more staff. The lighter part of each bar is quits. Not affected by the filters above.<span class="chip">OPM</span></p>
-      <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--axis)"></i>Other separations</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--neutral)"></i>Other separations</span></div>
       <div id="ch-bench"></div></div>
     <div class="card c6"><h2>Leavers with under 2 years of service</h2><p class="sub">Share of each component's FY2026 separations. High values point to losing new hires.<span class="chip">OPM</span></p><div id="ch-early"></div></div>
     <div class="card c6"><h2>Retention levers in the Plan scenario</h2><p class="sub">Together they cut separations 15%. Effects are my estimates to be tested by pilot.<span class="chip assumed">assumed</span></p><div class="tw">
-      <table><thead><tr><th>Lever</th><th class="t">Who it targets</th><th>Separations avoided</th></tr></thead><tbody>
+      <table><thead><tr><th scope="col">Lever</th><th scope="col" class="t">Who it targets</th><th scope="col">Separations avoided</th></tr></thead><tbody>
       <tr><td>First-two-years retention</td><td class="t">Surge cohorts at ICE, CBP and TSA</td><td>4%</td></tr>
       <tr><td>Quit-risk analytics</td><td class="t">Mission-critical occupations</td><td>3%</td></tr>
       <tr><td>Targeted pay flexibilities</td><td class="t">Occupations where pay drives exits</td><td>3%</td></tr>
@@ -205,7 +207,7 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
 <nav id="tabs" aria-label="Report pages">
   <a href="#overview">Hiring requirement</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a>
 </nav>
-<div id="tip" role="status"></div>
+<div id="tip" role="tooltip"></div>
 
 <script src="data/dhs-data.js"></script>
 <script>
@@ -312,12 +314,12 @@ const inSel = c => S.sel.size===0 || S.sel.has(c.id);
 // ---------- svg helpers ----------
 const NS='http://www.w3.org/2000/svg';
 function el(tag, attrs, parent, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
-function svgIn(host,h){host.textContent='';const w=Math.max(280,host.getBoundingClientRect().width);const s=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'img'},host);return [s,w];}
+function svgIn(host,h){host.textContent='';const w=Math.max(280,host.getBoundingClientRect().width);const hd=host.closest('.card')&&host.closest('.card').querySelector('h2');const s=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'group','aria-label':'Chart: '+(hd?hd.textContent:'')},host);return [s,w];}
 function barPath(x,y,w,h){const r=Math.min(4,w,h/2);return w<=0?'':`M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}H${x}z`;}
 const tip=$('tip');
 function showTip(ev,html){tip.innerHTML=html;tip.style.display='block';const r=tip.getBoundingClientRect();let x=ev.clientX+14,y=ev.clientY+14;if(x+r.width>innerWidth-8)x=ev.clientX-r.width-14;if(y+r.height>innerHeight-8)y=ev.clientY-r.height-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
 function hideTip(){tip.style.display='none';}
-function hover(node,html){node.addEventListener('mousemove',e=>showTip(e,html));node.addEventListener('mouseleave',hideTip);}
+function hover(node,html){node.addEventListener('mousemove',e=>showTip(e,html));node.addEventListener('mouseleave',hideTip);node.addEventListener('focus',()=>{const b=node.getBoundingClientRect();showTip({clientX:b.left+b.width/2,clientY:b.top+b.height/2},html);});node.addEventListener('blur',hideTip);}
 function toggle(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);render();}
 
 // horizontal bars; rows:[{id,label,value,tip}]
@@ -414,7 +416,7 @@ function render(){
   lineChart($('ch-traj'),labels,[{name:'With planned hiring',v:plan,c:'var(--s1)'},{name:'No hiring',v:none,c:'var(--s2)'}],target);
   // sensitivity: rerun the model with one input moved
   const tot=(P,k)=>model(P).filter(inSel).reduce((a,c)=>a+c[k],0), base=tot({},'offers'), baseE=tot({},'eod');
-  const sens=[['Attrition rate, 10% lower or higher','af',.9,1.1],['Target headcount, 1% lower or higher','tf',.99,1.01],['Pre-start dropout, 10% lower or higher','df',.9,1.1]].map(([label,k,lo,hi])=>{
+  const sens=[['Attrition rate, 10%','af',.9,1.1],['Target headcount, 1%','tf',.99,1.01],['Pre-start dropout, 10%','df',.9,1.1]].map(([label,k,lo,hi])=>{
     const l=tot({[k]:lo},'offers')-base, h=tot({[k]:hi},'offers')-base, le=tot({[k]:lo},'eod')-baseE, he=tot({[k]:hi},'eod')-baseE;
     return {label,lo:l,hi:h,tip:`Offers: ${l>0?'+':''}${f0(l)} to ${h>0?'+':''}${f0(h)}<br>Entries on duty: ${le>0?'+':''}${f0(le)} to ${he>0?'+':''}${f0(he)}<br>Base: ${f0(base)} offers`};});
   const big=[...sens].sort((a,b)=>Math.max(Math.abs(b.lo),Math.abs(b.hi))-Math.max(Math.abs(a.lo),Math.abs(a.hi)))[0];
@@ -422,9 +424,9 @@ function render(){
   tornado($('ch-sens'),sens,f0);
   const oh=occHires(A), orow=oh.map((v,i)=>({id:i,label:DHS.occ[i],value:Math.round(v)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,12);
   orow.forEach(r=>r.tip=`<b>${r.label}</b>${f0(r.value)} hires (${pc(eod?r.value/eod:0)} of the requirement)`);
-  if(orow.length){$('occ-title').textContent=orow[0].label.replace(/^\d+ /,'')+' is the largest hiring need: '+f0(orow[0].value);hbar($('ch-occ'),orow,{fmt:f0,lw:250});}
+  if(orow.length){$('occ-title').textContent='Largest hiring need: series '+orow[0].label.slice(0,4)+', '+f0(orow[0].value)+' hires';hbar($('ch-occ'),orow,{fmt:f0,lw:250});}
   else{$('occ-title').textContent='Hires needed by occupation';$('ch-occ').textContent='No hires required for this selection.';}
-  $('tb-main').innerHTML='<table><thead><tr><th>Component</th><th>On board</th><th>Target</th><th>Attrition rate</th><th>Separations</th><th>Entries on duty</th><th title="Accessions in OPM\'s FY2026 files">Hired FY2026</th><th>Offers</th><th>Per month</th><th>Time-to-hire</th><th class="t">vs. 80 days</th></tr></thead><tbody>'+
+  $('tb-main').innerHTML='<table><thead><tr><th scope="col">Component</th><th scope="col">On board</th><th scope="col">Target</th><th scope="col">Attrition rate</th><th scope="col">Separations</th><th scope="col">Entries on duty</th><th scope="col" title="Accessions in OPM\'s FY2026 files">Hired FY2026</th><th scope="col">Offers</th><th scope="col">Per month</th><th scope="col">Time-to-hire</th><th scope="col" class="t">vs. 80 days</th></tr></thead><tbody>'+
     M.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td><a class="dl" href="#drill-down" data-c="${c.ci}" title="Open drill-down">${c.n.replace('&','&amp;')}</a></td><td>${f0(c.start)}</td><td>${f0(c.target)}</td><td>${pc(c.rate)}</td><td>${f0(c.seps)}</td><td>${f0(c.eod)}</td><td>${f0(c.hired)}${c.eod*12/m>c.hired*1.5&&c.eod>0?' <span class="flag bad" title="Needs more than 1.5 times last year\'s hires">&#9650;</span>':''}</td><td>${f0(c.offers)}</td><td>${f0(c.eod/m)}</td><td>${c.tth} days</td><td class="t">${c.tth>80?`<span class="flag bad">&#9650; ${c.tth-80} over</span>`:'<span class="flag ok">&#10003; Meets</span>'}</td></tr>`).join('')+
     `<tr class="tot"><td>${S.sel.size?'Selected':'DHS total'}</td><td>${f0(start)}</td><td>${f0(target)}</td><td>${pc(seps/((start+target)/2)/(m/12))}</td><td>${f0(seps)}</td><td>${f0(eod)}</td><td>${f0(sum('hired'))}</td><td>${f0(off)}</td><td>${f0(eod/m)}</td><td>${eod?Math.round(tth)+' days':''}</td><td class="t"></td></tr></tbody></table>`;
 
@@ -441,7 +443,7 @@ function render(){
   hbar($('ch-early'), [...C].sort((a,b)=>b.early/b.tot-a.early/a.tot).map(c=>({id:c.id,label:c.n,value:c.early/c.tot,tip:`<b>${c.n}</b>${f0(c.early)} of ${f0(c.tot)} leavers had under 2 years of service`})), {fmt:v=>pc(v,0),isOn:inSel,onPick:toggle,max:.5});
 
   const bm=DHS.bench.filter(b=>b.e26>=40000||b.code==='ALL').map(b=>{const avg=(b.e25+b.e26)/2, hi=b.code==='HS'||b.code==='ALL';
-    return {id:b.code,label:b.name.replace('Department of the ','').replace('Department of ',''),value:b.tot/avg,inner:b.quit/avg,color:'var(--axis)',innerColor:'var(--s1)',bold:hi,
+    return {id:b.code,label:b.name.replace('Department of the ','').replace('Department of ',''),value:b.tot/avg,inner:b.quit/avg,color:'var(--neutral)',innerColor:'var(--s1)',bold:hi,
       tip:`<b>${b.name}</b>Attrition rate: ${pc(b.tot/avg)}<br>Quit rate: ${pc(b.quit/avg)}<br>Separations: ${f0(b.tot)}<br>On board, ${DHS.end}: ${f0(b.e26)}`};}).sort((a,b)=>b.value-a.value);
   const hs=bm.find(b=>b.id==='HS'), gov=bm.find(b=>b.id==='ALL'), qr=bm.filter(b=>b.id!=='ALL').sort((a,b)=>b.inner-a.inner).findIndex(b=>b.id==='HS')+1;
   if(hs&&gov)$('bm-title').textContent='DHS attrition ('+pc(hs.value)+') is close to the government-wide rate ('+pc(gov.value)+'), but its quit rate ranks '+(qr===1?'highest':'number '+qr)+' of '+(bm.length-1)+' large agencies';
@@ -457,7 +459,7 @@ function render(){
   $('t-saved-n').textContent='Largest: '+top[0][0].toLowerCase()+' ('+top[0][2+t][1]+') and '+top[1][0].toLowerCase()+' ('+top[1][2+t][1]+')';
   stageChart($('ch-stage'),t);
   renderDrill();
-  $('tb-act').innerHTML='<table><thead><tr><th>Stage</th><th>Saved</th><th class="t">Action</th></tr></thead><tbody>'+top.filter(r=>r[2+t][1]>0).map(r=>`<tr><td>${r[0]}</td><td>${r[2+t][1]} days</td><td class="t">${r[5]}</td></tr>`).join('')+'</tbody></table>';
+  $('tb-act').innerHTML='<table><thead><tr><th scope="col">Stage</th><th scope="col">Saved</th><th scope="col" class="t">Action</th></tr></thead><tbody>'+top.filter(r=>r[2+t][1]>0).map(r=>`<tr><td>${r[0]}</td><td>${r[2+t][1]} days</td><td class="t">${r[5]}</td></tr>`).join('')+'</tbody></table>';
 }
 
 // ---------- drill-down (cross-filter over the OPM separations cube) ----------
@@ -512,7 +514,7 @@ $('tb-main').addEventListener('click',e=>{const a=e.target.closest('a.dl');if(a)
 function route(){
   const h=(location.hash||'#overview').slice(1), id=['overview','attrition','time-to-hire','drill-down'].includes(h)?h:'overview';
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
+  document.querySelectorAll('#tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   render();
 }
 $('scn').addEventListener('click',e=>{if(e.target.dataset.v){S.scn=e.target.dataset.v;render();}});

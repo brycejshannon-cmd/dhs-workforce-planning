@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header><div class="in">
   <p class="eyebrow">Workforce analytics work sample</p>
   <h1>How many people does DHS need to hire, and how fast?</h1>
@@ -16,33 +17,36 @@
   <p class="by">Bryce Jacobs-Shannon &nbsp;|&nbsp; December 2026 &nbsp;|&nbsp; Independent analysis of public data; not an official DHS product</p>
 </div></header>
 
-<main>
+<main id="main">
   <h2>Three findings</h2>
   <div class="grid">
-    <div class="card find"><div class="num">24,200</div><div class="what">hires needed in FY2027</div><p>About 20,700 of them replace people who leave. Net growth is only 3,000, so retention moves the number more than any staffing increase.</p><span class="chip">OPM and CRS data; plan scenario</span></div>
+    <div class="card find"><div class="num">24,200</div><div class="what">hires needed in FY2027</div><p>About 20,700 of them replace people who leave. Net growth is only 3,000. USCIS alone needs 6,470, more than four times the 1,503 it hired in FY2026.</p><span class="chip">OPM and CRS data; plan scenario</span></div>
     <div class="card find"><div class="num">40%</div><div class="what">of ICE leavers had under one year of service</div><p>That is 1,782 of 4,465 separations, and 1,391 of them were in one occupational series (1801, inspection and enforcement). Across DHS, 10.7% of the workforce separated in FY2026.</p><span class="chip">OPM data</span></div>
     <div class="card find"><div class="num">80 days</div><div class="what">is reachable for standard hiring, not law enforcement</div><p>Manager selection and vetting are the two stages to fix. Law-enforcement hiring needs its own target, which OPM's guidance allows.</p><span class="chip assumed">stage days assumed</span></div>
   </div>
 
   <h2>What is here</h2>
   <div class="grid">
-    <a class="card link" href="report.html"><div class="t">Interactive report</div><p>Hiring requirement by component under three scenarios, with a target-date slicer and cross-filtering.</p></a>
+    <a class="card link" href="report.html"><div class="t">Interactive report</div><p>Hiring requirement by component and occupation under three scenarios and two attrition methods, with a sensitivity chart and last year's actual hires for scale.</p></a>
     <a class="card link" href="report.html#drill-down"><div class="t">Attrition drill-down</div><p>24,459 separations by occupation, tenure, age, reason, month and state. Select any bar to filter the rest.</p></a>
+    <a class="card link" href="report.html#attrition"><div class="t">Attrition and benchmark</div><p>Attrition by component and reason, and DHS against every other large agency.</p></a>
     <a class="card link" href="report.html#time-to-hire"><div class="t">Time-to-hire stages</div><p>Eleven hiring stages against OPM's targets for three hiring tracks, with the action behind each saving.</p></a>
     <a class="card link" href="briefing.pdf"><div class="t">Two-page briefing (PDF)</div><p>The findings and the plan, written for a senior reader.</p></a>
     <a class="card link" href="DHS_Workforce_Hiring_Model.xlsx"><div class="t">Excel model (download)</div><p>The same projection as a workbook with live formulas, a scenario switch and documented inputs.</p></a>
-    <a class="card link" href="method.html"><div class="t">Method, sources and limits</div><p>Definitions, what is sourced and what is assumed, and how the data refreshes each month.</p></a>
+    <a class="card link" href="method.html"><div class="t">Method, sources and limits</div><p>Definitions, what is sourced and what is assumed, the accessibility check, and how the data refreshes each month.</p></a>
+    <a class="card link" href="DHS_Workforce_Planning.pbix"><div class="t">Power BI report (download)</div><p>The same analysis as a .pbix file with a star-schema model and DAX measures.</p></a>
+    <a class="card link" href="https://github.com/brycejshannon-cmd/dhs-workforce-planning"><div class="t">Source code</div><p>The data pipeline, the report and the scheduled monthly refresh.</p></a>
   </div>
 
   <h2>Power BI version</h2>
   <div class="prose">
-    <p>The same report built in Power BI Desktop: a star-schema model over the OPM data, with the hiring projection written as DAX measures, a scenario slicer and a roster page that filters headcount and separations by component, occupation, length of service and age. <a href="DHS_Workforce_Planning.pbix">Download the .pbix file</a> or browse the <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning/tree/main/powerbi">project source</a>.</p>
+    <p>The same report built in Power BI Desktop: a star-schema model over the OPM data, with the hiring projection written as DAX measures, scenario and attrition-method slicers, a sensitivity and benchmark page, and a roster page that filters headcount and separations by component, occupation, length of service and age. <a href="DHS_Workforce_Planning.pbix">Download the .pbix file</a> or browse the <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning/tree/main/powerbi">project source</a>.</p>
     <p><a href="DHS_Workforce_Planning.pbix"><img class="shot" src="powerbi/preview.jpg" alt="Power BI report page showing 24,432 DHS separations in FY2026 broken down by occupational series, length of service, reason, month and component" width="1167" height="658"></a></p>
   </div>
 
   <h2>How it was built</h2>
   <div class="prose">
-    <p>A Python script pulls OPM's monthly Separations and Employment files through its public API, keeps the DHS records and writes the dataset the report reads. A scheduled job runs it on the 10th of each month and republishes the site and the Power BI tables only when OPM's numbers change. The code is on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
+    <p>A Python script pulls OPM's monthly Separations, Accessions and Employment files through its public API, keeps the DHS records and writes the dataset the report reads. A scheduled job runs it on the 10th of each month and republishes the site and the Power BI tables only when OPM's numbers change. The code is on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
   </div>
 </main>
 <footer>Sources: OPM Federal Workforce Data (Oct 2025 to Sep 2026), CRS report R48979, OPM Guidance on Time-to-Hire Under the Merit Hiring Plan. Hiring-stage durations, dropout rates and retention effects are illustrative assumptions and are labelled as such throughout.</footer>

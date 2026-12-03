@@ -7,18 +7,20 @@
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header><div class="in">
   <p class="eyebrow"><a href="index.html">DHS Workforce Planning Analysis</a></p>
   <h1>Method, sources and limits</h1>
   <p>What each number means, where it comes from, and what it cannot tell you.</p>
 </div></header>
-<main><div class="prose">
+<main id="main"><div class="prose">
 
 <h2>Sources</h2>
 <div class="tw"><table>
-<thead><tr><th>Data</th><th>Source</th><th>Used for</th></tr></thead>
+<thead><tr><th scope="col">Data</th><th scope="col">Source</th><th scope="col">Used for</th></tr></thead>
 <tbody>
 <tr><td>Separations, Oct 2025 to Sep 2026</td><td><a href="https://data.opm.gov/explore-data/data/data-downloads">OPM Federal Workforce Data</a>, record-level Separations files</td><td>Attrition rates and the drill-down</td></tr>
+<tr><td>New hires, Oct 2025 to Sep 2026</td><td>OPM Federal Workforce Data, record-level Accessions files</td><td>FY2026 hiring pace by component</td></tr>
 <tr><td>On-board, Sep 2025 and Sep 2026</td><td>OPM Federal Workforce Data, Employment files</td><td>Starting headcount and rate denominators</td></tr>
 <tr><td>FY2027 requested funded positions</td><td><a href="https://www.everycrsreport.com/reports/R48979.html">CRS report R48979</a>, Table A-3</td><td>Component targets</td></tr>
 <tr><td>80-day standard and milestones</td><td><a href="https://www.opm.gov/chcoc/latest-memos/guidance-on-time-to-hire-under-the-merit-hiring-plan.pdf">OPM time-to-hire guidance</a>, Sept 30, 2026</td><td>Time-to-hire targets</td></tr>
@@ -31,6 +33,23 @@
 <li><strong>Required entries on duty:</strong> target minus starting headcount, plus expected separations, never below zero.</li>
 <li><strong>Tentative offers:</strong> required entries on duty divided by one minus the pre-start dropout rate.</li>
 <li><strong>Weighted time-to-hire:</strong> each component's hiring-track days, weighted by its required entries on duty.</li>
+<li><strong>Hired FY2026:</strong> accessions in OPM's twelve monthly files, including transfers in. Shown beside the requirement as a test of whether the hiring pace is realistic.</li>
+</ul>
+
+<h2>Two attrition methods</h2>
+<p>The report's default, <strong>component rate</strong>, applies one FY2026 rate to each component's average headcount. The <strong>tenure-based</strong> method is a second estimate that separates first-year staff:</p>
+<ul>
+<li>staff with a year or more of service leave at their own rate (separations of tenured staff over average tenured on-board);</li>
+<li>first-year staff leave at theirs (separations under one year over average on-board under one year), and staff already in their first year spend half the year at each rate;</li>
+<li>new hires arrive evenly through the year, so a share of them, 1 &minus; (1 &minus; e<sup>&minus;rate</sup>) / rate, leaves before year-end and must be replaced.</li>
+</ul>
+<p>Under the Plan scenario the tenure-based method needs 25,725 hires against 24,162, about 6% more, and almost 1,000 of the difference is at ICE. The headline figures use the component rate because the first-year rates rest on only two headcount snapshots and are overstated where hiring surged mid-year. Length of service is OPM's creditable service, which includes prior federal and military time.</p>
+<p><strong>Hires by occupation</strong> shares each component's hires across its occupational series: growth by headcount share, replacement by share of FY2026 separations. It is an allocation, not a separate forecast.</p>
+
+<h2>Sensitivity and benchmark</h2>
+<ul>
+<li><strong>Sensitivity:</strong> the model is rerun with one input moved (attrition rate and pre-start dropout by 10%, target headcount by 1%) and everything else held.</li>
+<li><strong>Benchmark:</strong> the same attrition definition applied to every CFO Act agency with 40,000 or more staff, and to the whole government, from the same OPM files.</li>
 </ul>
 
 <h2>Scenarios</h2>
@@ -58,10 +77,20 @@
 <li><strong>One unusual year:</strong> FY2026 included 2,585 deferred-resignation separations at DHS and two lapses in appropriations. The report has a switch to exclude deferred resignations.</li>
 <li><strong>Withheld fields:</strong> OPM withholds the duty station for most law-enforcement staff, about two thirds of DHS separations. The state view is reliable only for the other components.</li>
 <li><strong>Processing month:</strong> OPM's files are organised by the month an action was processed, so a few separations effective before October 2025 are included.</li>
-<li><strong>One rate per component:</strong> the projection does not vary attrition by occupation or tenure, although the drill-down shows it differs sharply.</li>
+<li><strong>Attrition detail:</strong> the default projection uses one rate per component. The tenure-based method varies it by length of service but not by occupation.</li>
 <li><strong>Headcount, not full-time equivalents.</strong></li>
 <li><strong>CWMD:</strong> the office was dismantled in FY2026 and is left out of the report.</li>
 <li><strong>Even hiring pace:</strong> the trajectory spreads hires evenly across the period.</li>
+</ul>
+
+<h2>Accessibility</h2>
+<p>The site was checked against the Section 508 (WCAG 2.0 AA) criteria that apply to it:</p>
+<ul>
+<li><strong>Keyboard:</strong> every control and every selectable bar can be reached with Tab and operated with Enter or Space; focus is visible; a skip link leads to the main content.</li>
+<li><strong>Screen readers:</strong> charts are labelled groups whose bar labels and values are read as text; data tables have column headers; the active report page and the current selection are announced.</li>
+<li><strong>Contrast:</strong> text, links and buttons meet 4.5:1 in light and dark themes.</li>
+<li><strong>Colour:</strong> no information depends on colour alone. Every bar carries a text label and value, and status flags carry a symbol and a word.</li>
+<li><strong>Known gap:</strong> four of the five chart series colours fall below 3:1 against a white background. The direct labels and the component table carry the same values. The Power BI file has not had a separate accessibility review.</li>
 </ul>
 
 <h2>Refreshing the data</h2>

@@ -123,7 +123,7 @@ H = {"isHidden": True}
 def row_model(ret):
     """One component's projection under either attrition method; ret picks what the SUMX returns."""
     return (
-        "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR tenure = [Tenure method]\n"
+        "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR useTenure = [Tenure method]\n"
         "RETURN SUMX ( Component,\n"
         "    VAR st = Component[Start]\n"
         "    VAR tg = ROUND ( Component[Target] * tf, 0 )\n"
@@ -137,10 +137,10 @@ def row_model(ret):
         "    -- tenure-based method: separate rates for staff with under and over one year of service\n"
         "    VAR rT = DIVIDE ( Component[FY2026 separations] - s1, avgAll - avg1 )\n"
         "    VAR h1 = IF ( avg1 >= 30, DIVIDE ( s1, avg1 ), rT )\n"
-        "    VAR existing = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n"
-        "    VAR lost = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n"
-        "    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + existing, 1 - lost ), 0 ) )\n"
-        "    VAR tenureSeps = existing + ROUND ( tenureHires * lost, 0 )\n"
+        "    VAR sepsExisting = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n"
+        "    VAR lostShare = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n"
+        "    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + sepsExisting, 1 - lostShare ), 0 ) )\n"
+        "    VAR tenureSeps = sepsExisting + ROUND ( tenureHires * lostShare, 0 )\n"
         "    RETURN " + ret + "\n)")
 ROW_DAYS = ("CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), "
             "ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t )")
@@ -165,9 +165,9 @@ MEASURES = [
     m("On-board Sep 2026", "SUM ( Component[Start] )"),
     m("Target Sep 2027", "VAR tf = [Target factor] RETURN SUMX ( Component, ROUND ( Component[Target] * tf, 0 ) )"),
     m("Net growth", "[Target Sep 2027] - [On-board Sep 2026]", "#,0;(#,0);0"),
-    m("Expected separations", row_model("IF ( tenure = 1, tenureSeps, simpleSeps )"),
+    m("Expected separations", row_model("IF ( useTenure = 1, tenureSeps, simpleSeps )"),
       desc="Component rate: average headcount times the FY2026 rate. Tenure-based: tenured staff and first-year staff leave at their own rates, and some new hires leave before year-end."),
-    m("Required entries on duty", row_model("IF ( tenure = 1, tenureHires, simpleHires )"),
+    m("Required entries on duty", row_model("IF ( useTenure = 1, tenureHires, simpleHires )"),
       desc="Hires needed to reach the target after expected separations, never below zero, by component."),
     m("Hires FY2026 (actual)", "SUM ( Component[Hired] )", desc="Accessions in OPM's FY2026 files, including transfers in."),
     m("Hires needed vs FY2026 hires", "DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )", "0.0x",
@@ -368,7 +368,7 @@ def pages():
         visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
         visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
-               M("Required entries on duty"), M("Hires FY2026 (actual)"), M("Tentative offers"), M("Time-to-hire (days)")]},
+               M("Required entries on duty"), M("Hires FY2026 (actual)"), M("Tentative offers")]},
                title="Requirement by component, with last year's actual hires for scale", objects=wrap),
         text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
     ]
@@ -425,8 +425,7 @@ def pages():
     checks = header("Sensitivity and benchmark", "How far the Plan-scenario offer count moves when one input changes, and DHS attrition against other large agencies in FY2026.") + [
         visual("clusteredBarChart", 24, 92, 610, 300, {"Category": [C("Sensitivity", "Input")], "Series": [C("Sensitivity", "Direction")], "Y": [M("Offers change vs base")]},
                title="Change in tentative offers when one input moves", sort=("Sensitivity", "Input", "c", 1), objects=labels_on),
-        visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Required entries on duty"), M("Hires change vs base"),
-               M("Tentative offers"), M("Offers change vs base")]}, title="Sensitivity detail", objects=wrap),
+        visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Hires change vs base"), M("Tentative offers"), M("Offers change vs base")]}, title="Sensitivity detail", objects=wrap),
         visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
                title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),
     ]
