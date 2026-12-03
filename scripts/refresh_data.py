@@ -1,8 +1,9 @@
 """Rebuild data/dhs-data.js from OPM Federal Workforce Data.
 
-Downloads the twelve monthly Separations files for a fiscal year and the two
-September Employment snapshots that bracket it, keeps DHS records only, and
-writes the aggregated dataset the report reads. No authentication is needed.
+Downloads the twelve monthly Separations and Accessions files for a fiscal year
+and the two September Employment snapshots that bracket it, keeps DHS records
+(plus agency-level totals for the benchmark), and writes the aggregated dataset
+the report reads. No authentication is needed.
 
     python scripts/refresh_data.py --fy 2026
 
@@ -85,16 +86,40 @@ def main():
     months = [(a.fy - 1, m) for m in (10, 11, 12)] + [(a.fy, m) for m in range(1, 10)]
     dims = ["agency_code", "agency_subelement_code", "agency_subelement", "count", "occupational_series",
             "occupational_series_code", "duty_station_state_abbreviation", "length_of_service_years", "age_bracket"]
-    parts = []
+    parts, hires = [], []
+    agency = {}  # agency code -> name, separations, quits, on-board at start and end: the benchmark
+
+    def tally(df, key, quits=False):
+        allgov = agency.setdefault("ALL", {"tot": 0, "quit": 0, "e25": 0, "e26": 0, "name": "Government-wide"})
+        allgov[key] += int(pd.to_numeric(df["count"]).sum())
+        if quits:
+            allgov["quit"] += int(pd.to_numeric(df.loc[df.separation_category == "QUIT", "count"]).sum())
+        df = df[df.cfo_act_agency_indicator.str.upper().str.startswith("CFO")]
+        n = pd.to_numeric(df["count"])
+        for code, v in n.groupby(df["agency_code"]).sum().items():
+            agency.setdefault(code, {"tot": 0, "quit": 0, "e25": 0, "e26": 0})[key] += int(v)
+        if quits:
+            for code, v in n[df.separation_category == "QUIT"].groupby(df["agency_code"]).sum().items():
+                agency[code]["quit"] += int(v)
+        for code, name in df.drop_duplicates("agency_code").set_index("agency_code")["agency"].items():
+            agency[code]["name"] = name
+
+    bcols = ["agency", "cfo_act_agency_indicator"]
     for i, (y, m) in enumerate(months):
-        x = pd.read_parquet(download("separations", y, m, a.raw), columns=dims + ["separation_category", "drp_indicator"])
+        x = pd.read_parquet(download("separations", y, m, a.raw), columns=dims + bcols + ["separation_category", "drp_indicator"])
+        tally(x, "tot", quits=True)
         x = x[x.agency_code == "HS"].copy()
         x["m"] = i
         parts.append(x)
+        h = pd.read_parquet(download("accessions", y, m, a.raw), columns=["agency_code", "agency_subelement_code", "count"])
+        hires.append(h[h.agency_code == "HS"])
     sep = pd.concat(parts)
+    hires = pd.concat(hires)
+    hired = pd.to_numeric(hires["count"]).groupby(hires["agency_subelement_code"]).sum()
     emp = {}
     for tag, y in (("start", a.fy - 1), ("end", a.fy)):
-        e = pd.read_parquet(download("employment", y, 9, a.raw), columns=dims)
+        e = pd.read_parquet(download("employment", y, 9, a.raw), columns=dims + bcols)
+        tally(e, "e25" if tag == "start" else "e26")
         emp[tag] = e[e.agency_code == "HS"].copy()
 
     for df in [sep, emp["start"], emp["end"]]:
@@ -131,6 +156,7 @@ def main():
             "tot": int(g["n"].sum()), "quit": int(by_t.get(0, 0)), "ret": int(by_t.get(1, 0)), "tr": int(by_t.get(2, 0)),
             "term": int(by_t.get(3, 0)), "oth": int(by_t.get(4, 0)),
             "drp": int(g.loc[g.drp_indicator == "Y", "n"].sum()), "early": int(g.loc[g.los < 2, "n"].sum()),
+            "hired": int(hired.get(c, 0)),
         })
 
     sep["c"] = sep["agency_subelement_code"].map(ci)
@@ -156,6 +182,8 @@ def main():
         "start": f"Sep {a.fy - 1}", "end": f"Sep {a.fy}",
         "months": [f"{MON[m - 1]} {str(y)[2:]}" for y, m in months],
         "comps": summary, "occ": occ, "types": TYPES, "bands": BANDS, "ages": AGES, "states": states,
+        "bench": sorted(({"code": k, "name": title(v["name"]), **{f: v[f] for f in ("e25", "e26", "tot", "quit")}}
+                         for k, v in agency.items() if v["e25"] and v["e26"]), key=lambda r: r["code"]),
         "width": 8, "rows": rows, "onboardWidth": 5, "onboard": onboard,
         "emp": {"o": avg_onboard("o"), "b": avg_onboard("b"), "a": avg_onboard("a"), "si": avg_onboard("si")},
     }

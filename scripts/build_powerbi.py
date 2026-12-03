@@ -63,8 +63,22 @@ def export(d):
     for order, (cid, code, name, target, trk, fo) in enumerate(CFG):
         i, c = by_code[code]
         comp_id[i] = order
-        rows.append([order, name, c["e25"], c["e26"], c["e26"] if target is None else target, trk, fo, c["tot"], c["drp"]])
-    write_csv("component", ["ComponentId", "Component", "PriorYear", "Start", "Target", "TrackId", "Dropout", "Separations", "DeferredResignations"], rows)
+        w, r, ow, ob = d["width"], d["rows"], d["onboardWidth"], d["onboard"]
+        seps1 = sum(r[k + 7] for k in range(0, len(r), w) if r[k] == i and r[k + 4] == 0)      # leavers with under one year of service
+        start1 = sum(ob[k + 4] for k in range(0, len(ob), ow) if ob[k] == i and ob[k + 2] == 0)  # on board under one year, end of year
+        prior1 = round(2 * d["emp"]["b"].get(str(i), {}).get("0", 0) - start1)                   # same, start of year
+        rows.append([order, name, c["e25"], c["e26"], c["e26"] if target is None else target, trk, fo, c["tot"], c["drp"],
+                     start1, prior1, seps1, c["hired"]])
+    write_csv("component", ["ComponentId", "Component", "PriorYear", "Start", "Target", "TrackId", "Dropout", "Separations", "DeferredResignations",
+                            "StartUnder1", "PriorUnder1", "SepsUnder1", "Hired"], rows)
+    write_csv("method", ["Method", "MethodOrder"], [["Component rate", 1], ["Tenure-based", 2]])
+    write_csv("sensitivity", ["Input", "InputOrder", "Direction", "DirectionOrder", "AttritionFactor", "TargetFactor", "DropoutFactor"], [
+        ["Attrition rate (10%)", 1, "Lower", 1, 0.9, 1, 1], ["Attrition rate (10%)", 1, "Higher", 2, 1.1, 1, 1],
+        ["Target headcount (1%)", 2, "Lower", 1, 1, 0.99, 1], ["Target headcount (1%)", 2, "Higher", 2, 1, 1.01, 1],
+        ["Pre-start dropout (10%)", 3, "Lower", 1, 1, 1, 0.9], ["Pre-start dropout (10%)", 3, "Higher", 2, 1, 1, 1.1]])
+    big = [b for b in d["bench"] if b["e26"] >= 40000 or b["code"] == "ALL"]
+    write_csv("benchmark", ["Agency", "IsDHS", "PriorYear", "OnBoard", "Separations", "Quits"],
+              [[b["name"].replace("Department of the ", "").replace("Department of ", ""), int(b["code"] == "HS"), b["e25"], b["e26"], b["tot"], b["quit"]] for b in big])
     w, r = d["width"], d["rows"]
     fact = [[comp_id[r[i]], *r[i + 1:i + w]] for i in range(0, len(r), w) if r[i] in comp_id]
     n = write_csv("separations", ["ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count"], fact)
@@ -106,7 +120,28 @@ def table(name, file, cols, measures=None, hidden=False):
 
 
 H = {"isHidden": True}
-ROW_SEPS = "ROUND ( ( Component[Start] + Component[Target] ) / 2 * DIVIDE ( Component[FY2026 separations], ( Component[Start] + Component[Prior year] ) / 2 ) * [Attrition multiplier], 0 )"
+def row_model(ret):
+    """One component's projection under either attrition method; ret picks what the SUMX returns."""
+    return (
+        "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR tenure = [Tenure method]\n"
+        "RETURN SUMX ( Component,\n"
+        "    VAR st = Component[Start]\n"
+        "    VAR tg = ROUND ( Component[Target] * tf, 0 )\n"
+        "    VAR avgAll = ( st + Component[Prior year] ) / 2\n"
+        "    VAR st1 = Component[Start under 1]\n"
+        "    VAR avg1 = ( st1 + Component[Prior under 1] ) / 2\n"
+        "    VAR s1 = Component[Separations under 1]\n"
+        "    -- component-rate method: one rate on average headcount\n"
+        "    VAR simpleSeps = ROUND ( ( st + tg ) / 2 * DIVIDE ( Component[FY2026 separations], avgAll ) * m, 0 )\n"
+        "    VAR simpleHires = MAX ( 0, tg - st + simpleSeps )\n"
+        "    -- tenure-based method: separate rates for staff with under and over one year of service\n"
+        "    VAR rT = DIVIDE ( Component[FY2026 separations] - s1, avgAll - avg1 )\n"
+        "    VAR h1 = IF ( avg1 >= 30, DIVIDE ( s1, avg1 ), rT )\n"
+        "    VAR existing = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n"
+        "    VAR lost = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n"
+        "    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + existing, 1 - lost ), 0 ) )\n"
+        "    VAR tenureSeps = existing + ROUND ( tenureHires * lost, 0 )\n"
+        "    RETURN " + ret + "\n)")
 ROW_DAYS = ("CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), "
             "ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t )")
 
@@ -119,16 +154,30 @@ def m(name, expr, fmt="#,0", folder="Hiring requirement", desc=None):
 
 
 MEASURES = [
-    m("Attrition multiplier", 'SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 )', "0.00", "Scenario", "Plan scenario applies when no single scenario is selected."),
-    m("Dropout factor", 'SELECTEDVALUE ( Scenario[Dropout factor], 0.8 )', "0.00", "Scenario"),
+    m("Attrition multiplier", 'SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 ) * SELECTEDVALUE ( Sensitivity[Attrition factor], 1 )', "0.00", "Scenario",
+      "Plan scenario applies when no single scenario is selected. The sensitivity factor is 1 except on the sensitivity chart."),
+    m("Dropout factor", 'SELECTEDVALUE ( Scenario[Dropout factor], 0.8 ) * SELECTEDVALUE ( Sensitivity[Dropout factor], 1 )', "0.00", "Scenario"),
+    m("Target factor", 'SELECTEDVALUE ( Sensitivity[Target factor], 1 )', "0.00", "Scenario"),
+    m("Tenure method", 'IF ( SELECTEDVALUE ( Method[Method], "Component rate" ) = "Tenure-based", 1, 0 )', "0", "Scenario",
+      "1 when the tenure-based attrition method is selected."),
     m("Plan timeline", 'SELECTEDVALUE ( Scenario[Plan timeline], 1 )', "0", "Scenario"),
     m("Scenario label", '"Scenario: " & SELECTEDVALUE ( Scenario[Scenario], "Plan" )', None, "Scenario"),
     m("On-board Sep 2026", "SUM ( Component[Start] )"),
-    m("Target Sep 2027", "SUM ( Component[Target] )"),
+    m("Target Sep 2027", "VAR tf = [Target factor] RETURN SUMX ( Component, ROUND ( Component[Target] * tf, 0 ) )"),
     m("Net growth", "[Target Sep 2027] - [On-board Sep 2026]", "#,0;(#,0);0"),
-    m("Expected separations", f"SUMX ( Component, {ROW_SEPS} )", desc="Average of start and target headcount, times the FY2026 attrition rate, times the scenario multiplier."),
-    m("Required entries on duty", "SUMX ( Component, MAX ( 0, Component[Target] - Component[Start] + [Expected separations] ) )",
-      desc="Target minus start, plus expected separations, never below zero, by component."),
+    m("Expected separations", row_model("IF ( tenure = 1, tenureSeps, simpleSeps )"),
+      desc="Component rate: average headcount times the FY2026 rate. Tenure-based: tenured staff and first-year staff leave at their own rates, and some new hires leave before year-end."),
+    m("Required entries on duty", row_model("IF ( tenure = 1, tenureHires, simpleHires )"),
+      desc="Hires needed to reach the target after expected separations, never below zero, by component."),
+    m("Hires FY2026 (actual)", "SUM ( Component[Hired] )", desc="Accessions in OPM's FY2026 files, including transfers in."),
+    m("Hires needed vs FY2026 hires", "DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )", "0.0x",
+      desc="Above 1.0 means the component must hire more than it did in FY2026."),
+    m("Offers change vs base", "[Tentative offers] - CALCULATE ( [Tentative offers], ALL ( Sensitivity ) )", "+#,0;-#,0;0", "Sensitivity",
+      "Change in tentative offers when one input moves, everything else held."),
+    m("Hires change vs base", "[Required entries on duty] - CALCULATE ( [Required entries on duty], ALL ( Sensitivity ) )", "+#,0;-#,0;0", "Sensitivity"),
+    m("Agency attrition rate", "DIVIDE ( SUM ( Benchmark[Separations] ), ( SUM ( Benchmark[Prior year] ) + SUM ( Benchmark[On board] ) ) / 2 )", "0.0%", "Benchmark"),
+    m("Agency quit rate", "DIVIDE ( SUM ( Benchmark[Quits] ), ( SUM ( Benchmark[Prior year] ) + SUM ( Benchmark[On board] ) ) / 2 )", "0.0%", "Benchmark"),
+    m("Agency headcount", "SUM ( Benchmark[On board] )", "#,0", "Benchmark"),
     m("Tentative offers", "SUMX ( Component, ROUNDUP ( DIVIDE ( [Required entries on duty], 1 - Component[Dropout] * [Dropout factor] ), 0 ) )"),
     m("Hires per month", "DIVIDE ( [Required entries on duty], 12 )"),
     m("Time-to-hire (days)",
@@ -164,7 +213,15 @@ def model():
     tables = [
         table("Component", "component", [("ComponentId", "ComponentId", "int64", H), ("Component", "Component", "string", {"sortByColumn": "ComponentId"}),
               ("Prior year", "PriorYear", "int64", H), ("Start", "Start", "int64", H), ("Target", "Target", "int64", H), ("TrackId", "TrackId", "int64", H),
-              ("Dropout", "Dropout", "double", H), ("FY2026 separations", "Separations", "int64", H), ("Deferred resignations", "DeferredResignations", "int64", H)]),
+              ("Dropout", "Dropout", "double", H), ("FY2026 separations", "Separations", "int64", H), ("Deferred resignations", "DeferredResignations", "int64", H),
+              ("Start under 1", "StartUnder1", "int64", H), ("Prior under 1", "PriorUnder1", "int64", H), ("Separations under 1", "SepsUnder1", "int64", H),
+              ("Hired", "Hired", "int64", H)]),
+        table("Method", "method", [("Method", "Method", "string", {"sortByColumn": "MethodOrder"}), ("MethodOrder", "MethodOrder", "int64", H)]),
+        table("Sensitivity", "sensitivity", [("Input", "Input", "string", {"sortByColumn": "InputOrder"}), ("InputOrder", "InputOrder", "int64", H),
+              ("Direction", "Direction", "string", {"sortByColumn": "DirectionOrder"}), ("DirectionOrder", "DirectionOrder", "int64", H),
+              ("Attrition factor", "AttritionFactor", "double", H), ("Target factor", "TargetFactor", "double", H), ("Dropout factor", "DropoutFactor", "double", H)]),
+        table("Benchmark", "benchmark", [("Agency", "Agency", "string"), ("IsDHS", "IsDHS", "int64", H), ("Prior year", "PriorYear", "int64", H),
+              ("On board", "OnBoard", "int64", H), ("Separations", "Separations", "int64", H), ("Quits", "Quits", "int64", H)]),
         table("Separations", "separations", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count")],
               measures=MEASURES),
         table("On-board", "onboard", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "TenureId", "AgeId", "Count")]),
@@ -301,8 +358,9 @@ def header(title, sub, w=900):
 def pages():
     labels_on = {"labels": [{"properties": {"show": lit(True), "labelDisplayUnits": lit(1)}}]}
     wrap = {"values": [{"properties": {"wordWrap": lit(True)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}]}
-    overview = header("DHS hiring requirement, FY2027", "Hires each component needs by September 30, 2027, from September 2026 on-board. Pick a scenario; select a bar to filter the page.") + [
-        slicer(940, 14, 316, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+    overview = header("DHS hiring requirement, FY2027", "Hires each component needs by September 30, 2027. Pick a scenario and an attrition method.", 600) + [
+        slicer(640, 14, 296, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
+        slicer(952, 14, 304, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
         card(24, 92, 296, 104, "Required entries on duty", "Hires needed (entries on duty)"),
         card(336, 92, 296, 104, "Expected separations", "Expected separations"),
         card(648, 92, 296, 104, "Tentative offers", "Tentative offers to make"),
@@ -310,8 +368,8 @@ def pages():
         visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
         visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
-               M("Required entries on duty"), M("Tentative offers"), M("Time-to-hire (days)")]},
-               title="Requirement by component", objects=wrap),
+               M("Required entries on duty"), M("Hires FY2026 (actual)"), M("Tentative offers"), M("Time-to-hire (days)")]},
+               title="Requirement by component, with last year's actual hires for scale", objects=wrap),
         text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
     ]
     roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations. Filter, expand a component for its occupations, and export from a visual's menu.") + [
@@ -364,8 +422,17 @@ def pages():
                    {"properties": {"value": lit(150)}, "selector": {"metadata": "Hiring stage.Stage"}},
                    {"properties": {"value": lit(280)}, "selector": {"metadata": "Hiring stage.Action"}}]}),
     ]
+    checks = header("Sensitivity and benchmark", "How far the Plan-scenario offer count moves when one input changes, and DHS attrition against other large agencies in FY2026.") + [
+        visual("clusteredBarChart", 24, 92, 610, 300, {"Category": [C("Sensitivity", "Input")], "Series": [C("Sensitivity", "Direction")], "Y": [M("Offers change vs base")]},
+               title="Change in tentative offers when one input moves", sort=("Sensitivity", "Input", "c", 1), objects=labels_on),
+        visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Required entries on duty"), M("Hires change vs base"),
+               M("Tentative offers"), M("Offers change vs base")]}, title="Sensitivity detail", objects=wrap),
+        visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
+               title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),
+    ]
     out = []
-    for i, (title, vs) in enumerate((("Overview", overview), ("Roster", roster), ("Attrition drill-down", attr), ("Time to hire", tth))):
+    for i, (title, vs) in enumerate((("Overview", overview), ("Roster", roster), ("Attrition drill-down", attr), ("Time to hire", tth),
+                                     ("Sensitivity and benchmark", checks))):
         out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
                     "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#f3f2f1")}}, "transparency": lit(0)}}]}}),
                     "filters": "[]", "visualContainers": vs})

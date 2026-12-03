@@ -106,6 +106,10 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
     <div class="seg" role="group" aria-labelledby="l-scn" id="scn">
       <button type="button" data-v="Baseline">Baseline</button><button type="button" data-v="Plan">Plan</button><button type="button" data-v="Stress">Stress</button>
     </div></div>
+  <div class="slicer"><span id="l-meth">Attrition method</span>
+    <div class="seg" role="group" aria-labelledby="l-meth" id="meth">
+      <button type="button" data-v="rate" title="One FY2026 attrition rate per component">Component rate</button><button type="button" data-v="tenure" title="Separate rates for staff with under and over one year of service; some new hires leave before year-end">Tenure-based</button>
+    </div></div>
   <div class="slicer"><label for="tgt">Target date</label>
     <select id="tgt"><option value="12">Sep 30, 2027</option><option value="18">Mar 31, 2028</option><option value="24">Sep 30, 2028</option></select></div>
   <div class="slicer"><span>Attrition basis</span>
@@ -126,6 +130,10 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
     <div class="card c6"><h2 id="tj-title">On-board headcount: planned hiring vs. no hiring</h2><p class="sub">Quarterly, selected components. Hiring is spread evenly to the target date.</p>
       <div class="legend"><span><i class="line" style="background:var(--s1)"></i>With planned hiring</span><span><i class="line" style="background:var(--s2)"></i>No hiring</span><span><i class="line" style="background:var(--axis)"></i>Target</span></div>
       <div id="ch-traj"></div></div>
+    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, orange up.<span class="chip">model</span></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Input lower</span><span><i style="background:var(--s2)"></i>Input higher</span></div>
+      <div id="ch-sens"></div></div>
+    <div class="card c6"><h2 id="occ-title">Hires needed by occupation</h2><p class="sub">Each component's hires shared out by its occupations' FY2026 separations and headcount. Top 12 series, selected components.<span class="chip">OPM shares</span></p><div id="ch-occ"></div></div>
     <div class="card c12"><h2>Component detail</h2><p class="sub">All figures respond to the scenario, target date and attrition basis above. Select a component name to drill into its separations.</p><div class="tw" id="tb-main"></div><p class="sub" style="margin-top:10px"><strong>Why TSA is at or near zero:</strong> its FY2027 requested funded positions (53,199) are about 6,000 below its September 2026 on-board (59,183); the request assumes expanded private screening. Expected separations do not close that gap, so the model calls for no backfill. A real staffing plan would still hire at airports with shortfalls.</p></div>
   </section>
 
@@ -139,6 +147,9 @@ td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{t
     <div class="card c6"><h2>Why people left</h2><p class="sub">Share of each component's FY2026 separations by type.<span class="chip">OPM</span></p>
       <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--s2)"></i>Retired</span><span><i style="background:var(--s3)"></i>Moved to another agency</span><span><i style="background:var(--s4)"></i>Terminated or appointment expired</span><span><i style="background:var(--s5)"></i>Other</span></div>
       <div id="ch-type"></div></div>
+    <div class="card c12"><h2 id="bm-title">DHS against other large agencies</h2><p class="sub">FY2026 separations over average on-board, agencies with 40,000 or more staff. The lighter part of each bar is quits. Not affected by the filters above.<span class="chip">OPM</span></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--axis)"></i>Other separations</span></div>
+      <div id="ch-bench"></div></div>
     <div class="card c6"><h2>Leavers with under 2 years of service</h2><p class="sub">Share of each component's FY2026 separations. High values point to losing new hires.<span class="chip">OPM</span></p><div id="ch-early"></div></div>
     <div class="card c6"><h2>Retention levers in the Plan scenario</h2><p class="sub">Together they cut separations 15%. Effects are my estimates to be tested by pilot.<span class="chip assumed">assumed</span></p><div class="tw">
       <table><thead><tr><th>Lever</th><th class="t">Who it targets</th><th>Separations avoided</th></tr></thead><tbody>
@@ -210,6 +221,12 @@ const CFG = [
  {id:'FEMA',code:'HSCB',n:'FEMA',target:null,trk:0,fo:.10},{id:'ST',code:'HSFA',n:'S&T',target:408,trk:0,fo:.10}
 ];
 const C = CFG.map(c=>{const o=DHS.comps.find(x=>x.code===c.code);return {...o,...c,start:o.e26,target:c.target??o.e26,ci:DHS.comps.indexOf(o)};});
+// first-year figures per component: leavers with under one year, and on-board under one year at the end and average of the year
+C.forEach(c=>{const R=DHS.rows,W=DHS.width,O=DHS.onboard,OW=DHS.onboardWidth;let s1=0,st1=0;
+  for(let p=0;p<R.length;p+=W)if(R[p]===c.ci&&R[p+4]===0)s1+=R[p+W-1];
+  for(let p=0;p<O.length;p+=OW)if(O[p]===c.ci&&O[p+2]===0)st1+=O[p+OW-1];
+  const avg1=(st1+Math.round(2*((DHS.emp.b[c.ci]||{})[0]||0)-st1))/2;
+  Object.assign(c,{s1,st1,avg1});});
 const SCN = {Baseline:{m:1, plan:false, f:1}, Plan:{m:.85, plan:true, f:.8}, Stress:{m:1.2, plan:false, f:1.1}};
 const TRK = ['Standard GS','High-volume frontline','Law enforcement'];
 const TRKNOTE = ['Used by HQ, USCIS, FEMA, CISA, Coast Guard, OIG, FLETC and S&T.','Used by TSA for screening officers.','Used by CBP, ICE and Secret Service. Polygraph, medical, fitness and a full background investigation make 80 days unrealistic; OPM allows targets calibrated to the complexity of the hire.'];
@@ -230,22 +247,65 @@ const ST = [
 const tthCur = t => ST.reduce((a,s)=>a+s[2+t][0],0), tthPlan = t => ST.reduce((a,s)=>a+s[2+t][0]-s[2+t][1],0);
 
 // ---------- state ----------
-const S = {scn:'Plan', months:12, exDrp:false, sel:new Set(), trk:0};
+const S = {scn:'Plan', months:12, exDrp:false, sel:new Set(), trk:0, method:'rate'};
 const $ = id => document.getElementById(id);
 const f0 = n => Math.round(n).toLocaleString('en-US');
 const pc = (x,d=1) => (x*100).toFixed(d)+'%';
 const rateOf = c => (c.tot-(S.exDrp?c.drp:0))/((c.e25+c.e26)/2);
 
-function model(){
-  const sc = SCN[S.scn], m = S.months;
+// P scales one input for the sensitivity chart: af attrition, tf target headcount, df pre-start dropout
+function model(P={}){
+  const sc = SCN[S.scn], m = S.months, y = m/12, af = P.af||1, tf = P.tf||1, df = P.df||1, mm = sc.m*af;
   return C.map(c=>{
-    const rate = rateOf(c)*sc.m;
-    const seps = Math.round((c.start+c.target)/2*rate*m/12);
-    const eod = Math.max(0, c.target-c.start+seps);
-    const fo = Math.min(.9, c.fo*sc.f);
+    const target = Math.round(c.target*tf), avgAll = (c.e25+c.e26)/2, tot = c.tot-(S.exDrp?c.drp:0);
+    let seps, eod, rate;
+    if(S.method==='tenure'){
+      // staff with a year or more leave at rT; first-year staff at h1; a share of new hires (lost) leaves before year-end
+      const rT = (tot-c.s1)/(avgAll-c.avg1), h1 = c.avg1>=30 ? c.s1/c.avg1 : rT;
+      const existing = Math.round(mm*y*(rT*(c.start-c.st1)+c.st1*(.5*h1+.5*rT)));
+      const lost = h1>0 ? 1-(1-Math.exp(-mm*h1))/(mm*h1) : 0;
+      eod = Math.max(0, Math.round((target-c.start+existing)/(1-lost)));
+      seps = existing+Math.round(eod*lost);
+      rate = seps/((c.start+target)/2)/y;
+    } else {
+      rate = tot/avgAll*mm;
+      seps = Math.round((c.start+target)/2*rate*y);
+      eod = Math.max(0, target-c.start+seps);
+    }
+    const fo = Math.min(.9, c.fo*sc.f*df);
     const tth = sc.plan ? tthPlan(c.trk) : tthCur(c.trk);
-    return {...c, rate, seps, eod, offers:Math.ceil(eod/(1-fo)), tth};
+    return {...c, target, rate, seps, eod, offers:Math.ceil(eod/(1-fo)-1e-9), tth};
   });
+}
+// share a component's hires across occupations: growth by headcount share, replacement by separations share
+const OCCW = (()=>{const R=DHS.rows,W=DHS.width,O=DHS.onboard,OW=DHS.onboardWidth,sep={},stk={};
+  for(let p=0;p<R.length;p+=W){const k=R[p];(sep[k]=sep[k]||{})[R[p+1]]=(sep[k][R[p+1]]||0)+R[p+W-1];}
+  for(let p=0;p<O.length;p+=OW){const k=O[p];(stk[k]=stk[k]||{})[O[p+1]]=(stk[k][O[p+1]]||0)+O[p+OW-1];}
+  return {sep,stk};})();
+function occHires(A){
+  const out=new Array(DHS.occ.length).fill(0);
+  A.forEach(c=>{ if(!c.eod)return; const sep=OCCW.sep[c.ci]||{}, stk=OCCW.stk[c.ci]||{}, avg=DHS.emp.o[c.ci]||{};
+    const sw={}, tw={}; let ss=0, ts=0;
+    DHS.occ.forEach((_,o)=>{const a=avg[o]||0, st=stk[o]||0; sw[o]=(sep[o]||0)*(a>0?Math.min(3,st/a):1); ss+=sw[o]; tw[o]=st; ts+=st;});
+    const raw=DHS.occ.map((_,o)=>Math.max(0,(c.target-c.start)*(ts?tw[o]/ts:0)+c.seps*(ss?sw[o]/ss:0))), rs=raw.reduce((a,b)=>a+b,0);
+    if(rs)raw.forEach((v,o)=>out[o]+=v/rs*c.eod);
+  });
+  return out;
+}
+function tornado(host, rows, fmt){
+  const rh=44,[s,w]=svgIn(host,rows.length*rh+24), lw=Math.min(190,w*.36), x0=lw+56, x1=w-56;
+  const max=Math.max(1,...rows.flatMap(r=>[Math.abs(r.lo),Math.abs(r.hi)])), mid=(x0+x1)/2, sx=v=>mid+(x1-x0)/2*v/max;
+  rows.forEach((r,i)=>{const y=i*rh;
+    el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r.label);
+    [[r.lo,'var(--s1)',7,'lower'],[r.hi,'var(--s2)',23,'higher']].forEach(([v,col,dy,word])=>{
+      const a=Math.min(mid,sx(v)), bw=Math.abs(sx(v)-mid);
+      if(bw>0.5)el('rect',{x:a,y:y+dy,width:bw,height:14,rx:3,fill:col},s);
+      el('text',{x:v<0?a-6:a+bw+6,y:y+dy+11,'text-anchor':v<0?'end':'start',class:'v'},s,(v>0?'+':'')+fmt(v));
+    });
+    hover(el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s),`<b>${r.label}</b>${r.tip}`);
+  });
+  el('line',{x1:mid,x2:mid,y1:0,y2:rows.length*rh,stroke:'var(--ink)'},s);
+  el('text',{x:mid,y:rows.length*rh+16,'text-anchor':'middle',class:'n'},s,'No change');
 }
 const inSel = c => S.sel.size===0 || S.sel.has(c.id);
 
@@ -269,7 +329,9 @@ function hbar(host, rows, o){
     const y=i*rh, dim=o.isOn&&!o.isOn(r);
     const g=el('g',{opacity:dim?.3:1},s);
     el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},g,r.label.length>cut?r.label.slice(0,cut-1)+'\u2026':r.label);
-    el('path',{d:barPath(x0,y+6,sx(r.value)-x0,rh-12),fill:o.color||'var(--s1)'},g);
+    el('path',{d:barPath(x0,y+6,sx(r.value)-x0,rh-12),fill:r.color||o.color||'var(--s1)'},g);
+    if(r.inner!=null)el('rect',{x:x0,y:y+6,width:Math.max(0,sx(r.inner)-x0-2),height:rh-12,fill:r.innerColor},g);
+    if(r.bold)g.querySelector('text').style.fontWeight='600';
     el('text',{x:sx(r.value)+6,y:y+rh/2+4,class:'v'},g,o.fmt(r.value));
     const hit=el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s);
     hover(hit,r.tip);
@@ -331,6 +393,7 @@ function render(){
   const M=model(), A=M.filter(inSel), sum=k=>A.reduce((a,c)=>a+c[k],0), m=S.months;
   document.querySelectorAll('#scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.scn));
   document.querySelectorAll('#trk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.trk));
+  document.querySelectorAll('#meth button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.method));
   $('selText').textContent=S.sel.size?A.map(c=>c.n).join(', '):'All components';$('clear').hidden=!S.sel.size;
 
   // overview
@@ -338,7 +401,7 @@ function render(){
   const tth=eod?A.reduce((a,c)=>a+c.eod*c.tth,0)/eod:0;
   $('k-start').textContent=f0(start);$('k-start-l').textContent='On board, '+DHS.end;$('k-target').textContent=f0(target);
   $('k-target-n').innerHTML=(target>=start?'+':'')+f0(target-start)+' vs. today<span class="chip">CRS</span>';
-  $('k-seps').textContent=f0(seps);$('k-seps-n').innerHTML='Over '+m+' months, '+S.scn+' scenario<span class="chip">OPM rate</span>';
+  $('k-seps').textContent=f0(seps);$('k-seps-n').innerHTML='Over '+m+' months, '+S.scn+' scenario<span class="chip">'+(S.method==='tenure'?'OPM rates by tenure':'OPM rate')+'</span>';
   $('k-eod').textContent=f0(eod);$('k-eod-n').textContent=f0(eod/m)+' a month';
   $('k-off').textContent=f0(off);$('k-tth').textContent=eod?Math.round(tth)+' days':'n/a';
   $('k-tth-n').innerHTML=eod?(tth>80?`<span class="flag bad">&#9650; ${Math.round(tth-80)} days over</span> the 80-day standard`:`<span class="flag ok">&#10003; Meets</span> the 80-day standard`)+'<span class="chip assumed">assumed</span>':'No hires required';
@@ -349,9 +412,21 @@ function render(){
   for(let q=1;q<=nq;q++){hp=hp.map((h,i)=>h*(1-A[i].rate/4)+A[i].eod/nq);hn=hn.map((h,i)=>h*(1-A[i].rate/4));plan.push(hp.reduce((a,b)=>a+b,0));none.push(hn.reduce((a,b)=>a+b,0));}
   $('tj-title').textContent='Without hiring, headcount falls to '+f0(none[nq])+' by '+labels[nq];
   lineChart($('ch-traj'),labels,[{name:'With planned hiring',v:plan,c:'var(--s1)'},{name:'No hiring',v:none,c:'var(--s2)'}],target);
-  $('tb-main').innerHTML='<table><thead><tr><th>Component</th><th>On board</th><th>Target</th><th>Attrition rate</th><th>Separations</th><th>Entries on duty</th><th>Offers</th><th>Per month</th><th>Time-to-hire</th><th class="t">vs. 80 days</th></tr></thead><tbody>'+
-    M.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td><a class="dl" href="#drill-down" data-c="${c.ci}" title="Open drill-down">${c.n.replace('&','&amp;')}</a></td><td>${f0(c.start)}</td><td>${f0(c.target)}</td><td>${pc(c.rate)}</td><td>${f0(c.seps)}</td><td>${f0(c.eod)}</td><td>${f0(c.offers)}</td><td>${f0(c.eod/m)}</td><td>${c.tth} days</td><td class="t">${c.tth>80?`<span class="flag bad">&#9650; ${c.tth-80} over</span>`:'<span class="flag ok">&#10003; Meets</span>'}</td></tr>`).join('')+
-    `<tr class="tot"><td>${S.sel.size?'Selected':'DHS total'}</td><td>${f0(start)}</td><td>${f0(target)}</td><td>${pc(seps/((start+target)/2)/(m/12))}</td><td>${f0(seps)}</td><td>${f0(eod)}</td><td>${f0(off)}</td><td>${f0(eod/m)}</td><td>${eod?Math.round(tth)+' days':''}</td><td class="t"></td></tr></tbody></table>`;
+  // sensitivity: rerun the model with one input moved
+  const tot=(P,k)=>model(P).filter(inSel).reduce((a,c)=>a+c[k],0), base=tot({},'offers'), baseE=tot({},'eod');
+  const sens=[['Attrition rate, 10% lower or higher','af',.9,1.1],['Target headcount, 1% lower or higher','tf',.99,1.01],['Pre-start dropout, 10% lower or higher','df',.9,1.1]].map(([label,k,lo,hi])=>{
+    const l=tot({[k]:lo},'offers')-base, h=tot({[k]:hi},'offers')-base, le=tot({[k]:lo},'eod')-baseE, he=tot({[k]:hi},'eod')-baseE;
+    return {label,lo:l,hi:h,tip:`Offers: ${l>0?'+':''}${f0(l)} to ${h>0?'+':''}${f0(h)}<br>Entries on duty: ${le>0?'+':''}${f0(le)} to ${he>0?'+':''}${f0(he)}<br>Base: ${f0(base)} offers`};});
+  const big=[...sens].sort((a,b)=>Math.max(Math.abs(b.lo),Math.abs(b.hi))-Math.max(Math.abs(a.lo),Math.abs(a.hi)))[0];
+  $('sens-title').textContent=base?'A '+(big.label.includes('1%')?'1%':'10%')+' move in '+big.label.split(',')[0].toLowerCase()+' shifts offers by about '+f0(Math.max(Math.abs(big.lo),Math.abs(big.hi))):'What moves the offer count';
+  tornado($('ch-sens'),sens,f0);
+  const oh=occHires(A), orow=oh.map((v,i)=>({id:i,label:DHS.occ[i],value:Math.round(v)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,12);
+  orow.forEach(r=>r.tip=`<b>${r.label}</b>${f0(r.value)} hires (${pc(eod?r.value/eod:0)} of the requirement)`);
+  if(orow.length){$('occ-title').textContent=orow[0].label.replace(/^\d+ /,'')+' is the largest hiring need: '+f0(orow[0].value);hbar($('ch-occ'),orow,{fmt:f0,lw:250});}
+  else{$('occ-title').textContent='Hires needed by occupation';$('ch-occ').textContent='No hires required for this selection.';}
+  $('tb-main').innerHTML='<table><thead><tr><th>Component</th><th>On board</th><th>Target</th><th>Attrition rate</th><th>Separations</th><th>Entries on duty</th><th title="Accessions in OPM\'s FY2026 files">Hired FY2026</th><th>Offers</th><th>Per month</th><th>Time-to-hire</th><th class="t">vs. 80 days</th></tr></thead><tbody>'+
+    M.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td><a class="dl" href="#drill-down" data-c="${c.ci}" title="Open drill-down">${c.n.replace('&','&amp;')}</a></td><td>${f0(c.start)}</td><td>${f0(c.target)}</td><td>${pc(c.rate)}</td><td>${f0(c.seps)}</td><td>${f0(c.eod)}</td><td>${f0(c.hired)}${c.eod*12/m>c.hired*1.5&&c.eod>0?' <span class="flag bad" title="Needs more than 1.5 times last year\'s hires">&#9650;</span>':''}</td><td>${f0(c.offers)}</td><td>${f0(c.eod/m)}</td><td>${c.tth} days</td><td class="t">${c.tth>80?`<span class="flag bad">&#9650; ${c.tth-80} over</span>`:'<span class="flag ok">&#10003; Meets</span>'}</td></tr>`).join('')+
+    `<tr class="tot"><td>${S.sel.size?'Selected':'DHS total'}</td><td>${f0(start)}</td><td>${f0(target)}</td><td>${pc(seps/((start+target)/2)/(m/12))}</td><td>${f0(seps)}</td><td>${f0(eod)}</td><td>${f0(sum('hired'))}</td><td>${f0(off)}</td><td>${f0(eod/m)}</td><td>${eod?Math.round(tth)+' days':''}</td><td class="t"></td></tr></tbody></table>`;
 
   // attrition (actuals; respond to selection and the deferred-resignation switch, not the scenario)
   const aTot=A.reduce((a,c)=>a+c.tot-(S.exDrp?c.drp:0),0), aAvg=A.reduce((a,c)=>a+(c.e25+c.e26)/2,0), raw=A.reduce((a,c)=>a+c.tot,0);
@@ -364,6 +439,13 @@ function render(){
     {fmt:v=>pc(v),isOn:inSel,onPick:toggle,ref:{value:dhsRate,label:'DHS '+pc(dhsRate)}});
   stacked($('ch-type'), byRate, ['quit','ret','tr','term','oth'], ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'], ['Quit','Retired','Moved to another agency','Terminated or appointment expired','Other']);
   hbar($('ch-early'), [...C].sort((a,b)=>b.early/b.tot-a.early/a.tot).map(c=>({id:c.id,label:c.n,value:c.early/c.tot,tip:`<b>${c.n}</b>${f0(c.early)} of ${f0(c.tot)} leavers had under 2 years of service`})), {fmt:v=>pc(v,0),isOn:inSel,onPick:toggle,max:.5});
+
+  const bm=DHS.bench.filter(b=>b.e26>=40000||b.code==='ALL').map(b=>{const avg=(b.e25+b.e26)/2, hi=b.code==='HS'||b.code==='ALL';
+    return {id:b.code,label:b.name.replace('Department of the ','').replace('Department of ',''),value:b.tot/avg,inner:b.quit/avg,color:'var(--axis)',innerColor:'var(--s1)',bold:hi,
+      tip:`<b>${b.name}</b>Attrition rate: ${pc(b.tot/avg)}<br>Quit rate: ${pc(b.quit/avg)}<br>Separations: ${f0(b.tot)}<br>On board, ${DHS.end}: ${f0(b.e26)}`};}).sort((a,b)=>b.value-a.value);
+  const hs=bm.find(b=>b.id==='HS'), gov=bm.find(b=>b.id==='ALL'), qr=bm.filter(b=>b.id!=='ALL').sort((a,b)=>b.inner-a.inner).findIndex(b=>b.id==='HS')+1;
+  if(hs&&gov)$('bm-title').textContent='DHS attrition ('+pc(hs.value)+') is close to the government-wide rate ('+pc(gov.value)+'), but its quit rate ranks '+(qr===1?'highest':'number '+qr)+' of '+(bm.length-1)+' large agencies';
+  hbar($('ch-bench'),bm,{fmt:v=>pc(v),lw:230});
 
   // time to hire
   const t=S.trk, cur=tthCur(t), pl=tthPlan(t);
@@ -435,6 +517,7 @@ function route(){
 }
 $('scn').addEventListener('click',e=>{if(e.target.dataset.v){S.scn=e.target.dataset.v;render();}});
 $('trk').addEventListener('click',e=>{if(e.target.dataset.v){S.trk=+e.target.dataset.v;render();}});
+$('meth').addEventListener('click',e=>{if(e.target.dataset.v){S.method=e.target.dataset.v;render();}});
 $('tgt').addEventListener('change',e=>{S.months=+e.target.value;render();});
 $('drp').addEventListener('change',e=>{S.exDrp=e.target.checked;render();});
 $('clear').addEventListener('click',()=>{S.sel.clear();render();});

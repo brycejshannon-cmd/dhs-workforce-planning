@@ -75,6 +75,34 @@
             "sourceColumn": "DeferredResignations",
             "summarizeBy": "none",
             "isHidden": true
+          },
+          {
+            "name": "Start under 1",
+            "dataType": "int64",
+            "sourceColumn": "StartUnder1",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Prior under 1",
+            "dataType": "int64",
+            "sourceColumn": "PriorUnder1",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Separations under 1",
+            "dataType": "int64",
+            "sourceColumn": "SepsUnder1",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Hired",
+            "dataType": "int64",
+            "sourceColumn": "Hired",
+            "summarizeBy": "none",
+            "isHidden": true
           }
         ],
         "partitions": [
@@ -87,7 +115,177 @@
                 "let",
                 "    Source = Csv.Document(Web.Contents(BaseUrl & \"component.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"ComponentId\", Int64.Type}, {\"Component\", type text}, {\"PriorYear\", Int64.Type}, {\"Start\", Int64.Type}, {\"Target\", Int64.Type}, {\"TrackId\", Int64.Type}, {\"Dropout\", type number}, {\"Separations\", Int64.Type}, {\"DeferredResignations\", Int64.Type}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"ComponentId\", Int64.Type}, {\"Component\", type text}, {\"PriorYear\", Int64.Type}, {\"Start\", Int64.Type}, {\"Target\", Int64.Type}, {\"TrackId\", Int64.Type}, {\"Dropout\", type number}, {\"Separations\", Int64.Type}, {\"DeferredResignations\", Int64.Type}, {\"StartUnder1\", Int64.Type}, {\"PriorUnder1\", Int64.Type}, {\"SepsUnder1\", Int64.Type}, {\"Hired\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Method",
+        "columns": [
+          {
+            "name": "Method",
+            "dataType": "string",
+            "sourceColumn": "Method",
+            "summarizeBy": "none",
+            "sortByColumn": "MethodOrder"
+          },
+          {
+            "name": "MethodOrder",
+            "dataType": "int64",
+            "sourceColumn": "MethodOrder",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Method",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"method.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Method\", type text}, {\"MethodOrder\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Sensitivity",
+        "columns": [
+          {
+            "name": "Input",
+            "dataType": "string",
+            "sourceColumn": "Input",
+            "summarizeBy": "none",
+            "sortByColumn": "InputOrder"
+          },
+          {
+            "name": "InputOrder",
+            "dataType": "int64",
+            "sourceColumn": "InputOrder",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Direction",
+            "dataType": "string",
+            "sourceColumn": "Direction",
+            "summarizeBy": "none",
+            "sortByColumn": "DirectionOrder"
+          },
+          {
+            "name": "DirectionOrder",
+            "dataType": "int64",
+            "sourceColumn": "DirectionOrder",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Attrition factor",
+            "dataType": "double",
+            "sourceColumn": "AttritionFactor",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Target factor",
+            "dataType": "double",
+            "sourceColumn": "TargetFactor",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Dropout factor",
+            "dataType": "double",
+            "sourceColumn": "DropoutFactor",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Sensitivity",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"sensitivity.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Input\", type text}, {\"InputOrder\", Int64.Type}, {\"Direction\", type text}, {\"DirectionOrder\", Int64.Type}, {\"AttritionFactor\", type number}, {\"TargetFactor\", type number}, {\"DropoutFactor\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Benchmark",
+        "columns": [
+          {
+            "name": "Agency",
+            "dataType": "string",
+            "sourceColumn": "Agency",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "IsDHS",
+            "dataType": "int64",
+            "sourceColumn": "IsDHS",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Prior year",
+            "dataType": "int64",
+            "sourceColumn": "PriorYear",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "On board",
+            "dataType": "int64",
+            "sourceColumn": "OnBoard",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Separations",
+            "dataType": "int64",
+            "sourceColumn": "Separations",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Quits",
+            "dataType": "int64",
+            "sourceColumn": "Quits",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Benchmark",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"benchmark.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Agency\", type text}, {\"IsDHS\", Int64.Type}, {\"PriorYear\", Int64.Type}, {\"OnBoard\", Int64.Type}, {\"Separations\", Int64.Type}, {\"Quits\", Int64.Type}})",
                 "in",
                 "    Typed"
               ]
@@ -175,16 +373,29 @@
         "measures": [
           {
             "name": "Attrition multiplier",
-            "expression": "SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 )",
+            "expression": "SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 ) * SELECTEDVALUE ( Sensitivity[Attrition factor], 1 )",
             "formatString": "0.00",
             "displayFolder": "Scenario",
-            "description": "Plan scenario applies when no single scenario is selected."
+            "description": "Plan scenario applies when no single scenario is selected. The sensitivity factor is 1 except on the sensitivity chart."
           },
           {
             "name": "Dropout factor",
-            "expression": "SELECTEDVALUE ( Scenario[Dropout factor], 0.8 )",
+            "expression": "SELECTEDVALUE ( Scenario[Dropout factor], 0.8 ) * SELECTEDVALUE ( Sensitivity[Dropout factor], 1 )",
             "formatString": "0.00",
             "displayFolder": "Scenario"
+          },
+          {
+            "name": "Target factor",
+            "expression": "SELECTEDVALUE ( Sensitivity[Target factor], 1 )",
+            "formatString": "0.00",
+            "displayFolder": "Scenario"
+          },
+          {
+            "name": "Tenure method",
+            "expression": "IF ( SELECTEDVALUE ( Method[Method], \"Component rate\" ) = \"Tenure-based\", 1, 0 )",
+            "formatString": "0",
+            "displayFolder": "Scenario",
+            "description": "1 when the tenure-based attrition method is selected."
           },
           {
             "name": "Plan timeline",
@@ -205,7 +416,7 @@
           },
           {
             "name": "Target Sep 2027",
-            "expression": "SUM ( Component[Target] )",
+            "expression": "VAR tf = [Target factor] RETURN SUMX ( Component, ROUND ( Component[Target] * tf, 0 ) )",
             "formatString": "#,0",
             "displayFolder": "Hiring requirement"
           },
@@ -217,17 +428,62 @@
           },
           {
             "name": "Expected separations",
-            "expression": "SUMX ( Component, ROUND ( ( Component[Start] + Component[Target] ) / 2 * DIVIDE ( Component[FY2026 separations], ( Component[Start] + Component[Prior year] ) / 2 ) * [Attrition multiplier], 0 ) )",
+            "expression": "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR tenure = [Tenure method]\nRETURN SUMX ( Component,\n    VAR st = Component[Start]\n    VAR tg = ROUND ( Component[Target] * tf, 0 )\n    VAR avgAll = ( st + Component[Prior year] ) / 2\n    VAR st1 = Component[Start under 1]\n    VAR avg1 = ( st1 + Component[Prior under 1] ) / 2\n    VAR s1 = Component[Separations under 1]\n    -- component-rate method: one rate on average headcount\n    VAR simpleSeps = ROUND ( ( st + tg ) / 2 * DIVIDE ( Component[FY2026 separations], avgAll ) * m, 0 )\n    VAR simpleHires = MAX ( 0, tg - st + simpleSeps )\n    -- tenure-based method: separate rates for staff with under and over one year of service\n    VAR rT = DIVIDE ( Component[FY2026 separations] - s1, avgAll - avg1 )\n    VAR h1 = IF ( avg1 >= 30, DIVIDE ( s1, avg1 ), rT )\n    VAR existing = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n    VAR lost = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + existing, 1 - lost ), 0 ) )\n    VAR tenureSeps = existing + ROUND ( tenureHires * lost, 0 )\n    RETURN IF ( tenure = 1, tenureSeps, simpleSeps )\n)",
             "formatString": "#,0",
             "displayFolder": "Hiring requirement",
-            "description": "Average of start and target headcount, times the FY2026 attrition rate, times the scenario multiplier."
+            "description": "Component rate: average headcount times the FY2026 rate. Tenure-based: tenured staff and first-year staff leave at their own rates, and some new hires leave before year-end."
           },
           {
             "name": "Required entries on duty",
-            "expression": "SUMX ( Component, MAX ( 0, Component[Target] - Component[Start] + [Expected separations] ) )",
+            "expression": "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR tenure = [Tenure method]\nRETURN SUMX ( Component,\n    VAR st = Component[Start]\n    VAR tg = ROUND ( Component[Target] * tf, 0 )\n    VAR avgAll = ( st + Component[Prior year] ) / 2\n    VAR st1 = Component[Start under 1]\n    VAR avg1 = ( st1 + Component[Prior under 1] ) / 2\n    VAR s1 = Component[Separations under 1]\n    -- component-rate method: one rate on average headcount\n    VAR simpleSeps = ROUND ( ( st + tg ) / 2 * DIVIDE ( Component[FY2026 separations], avgAll ) * m, 0 )\n    VAR simpleHires = MAX ( 0, tg - st + simpleSeps )\n    -- tenure-based method: separate rates for staff with under and over one year of service\n    VAR rT = DIVIDE ( Component[FY2026 separations] - s1, avgAll - avg1 )\n    VAR h1 = IF ( avg1 >= 30, DIVIDE ( s1, avg1 ), rT )\n    VAR existing = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n    VAR lost = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + existing, 1 - lost ), 0 ) )\n    VAR tenureSeps = existing + ROUND ( tenureHires * lost, 0 )\n    RETURN IF ( tenure = 1, tenureHires, simpleHires )\n)",
             "formatString": "#,0",
             "displayFolder": "Hiring requirement",
-            "description": "Target minus start, plus expected separations, never below zero, by component."
+            "description": "Hires needed to reach the target after expected separations, never below zero, by component."
+          },
+          {
+            "name": "Hires FY2026 (actual)",
+            "expression": "SUM ( Component[Hired] )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Accessions in OPM's FY2026 files, including transfers in."
+          },
+          {
+            "name": "Hires needed vs FY2026 hires",
+            "expression": "DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )",
+            "formatString": "0.0x",
+            "displayFolder": "Hiring requirement",
+            "description": "Above 1.0 means the component must hire more than it did in FY2026."
+          },
+          {
+            "name": "Offers change vs base",
+            "expression": "[Tentative offers] - CALCULATE ( [Tentative offers], ALL ( Sensitivity ) )",
+            "formatString": "+#,0;-#,0;0",
+            "displayFolder": "Sensitivity",
+            "description": "Change in tentative offers when one input moves, everything else held."
+          },
+          {
+            "name": "Hires change vs base",
+            "expression": "[Required entries on duty] - CALCULATE ( [Required entries on duty], ALL ( Sensitivity ) )",
+            "formatString": "+#,0;-#,0;0",
+            "displayFolder": "Sensitivity"
+          },
+          {
+            "name": "Agency attrition rate",
+            "expression": "DIVIDE ( SUM ( Benchmark[Separations] ), ( SUM ( Benchmark[Prior year] ) + SUM ( Benchmark[On board] ) ) / 2 )",
+            "formatString": "0.0%",
+            "displayFolder": "Benchmark"
+          },
+          {
+            "name": "Agency quit rate",
+            "expression": "DIVIDE ( SUM ( Benchmark[Quits] ), ( SUM ( Benchmark[Prior year] ) + SUM ( Benchmark[On board] ) ) / 2 )",
+            "formatString": "0.0%",
+            "displayFolder": "Benchmark"
+          },
+          {
+            "name": "Agency headcount",
+            "expression": "SUM ( Benchmark[On board] )",
+            "formatString": "#,0",
+            "displayFolder": "Benchmark"
           },
           {
             "name": "Tentative offers",
