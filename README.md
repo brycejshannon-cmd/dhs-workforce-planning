@@ -17,6 +17,7 @@ An independent analysis of public data by Bryce Jacobs-Shannon. Not an official 
 | `scripts/refresh_data.py` | Downloads OPM data and rebuilds `data/dhs-data.js` |
 | `DHS_Workforce_Planning.pbix` | The report in Power BI: star-schema model, DAX measures, scenario slicer |
 | `powerbi/` | Power BI project source (model and report as text files) |
+| `.github/workflows/refresh-data.yml` | Monthly job that re-pulls OPM data and republishes when it changes |
 | `scripts/build_powerbi.py` | Writes `data/pbi/*.csv` and the Power BI project from `data/dhs-data.js` |
 
 ## Refreshing the data

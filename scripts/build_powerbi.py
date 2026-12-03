@@ -213,7 +213,7 @@ def lit(v):
 def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, single_extra=None):
     """roles: {role: [(entity, property, 'c'|'m')]}; sort: (entity, property, kind, direction 1 asc / 2 desc)"""
     _n[0] += 1
-    name = f"v{_n[0]:03d}{uuid.uuid4().hex[:12]}"
+    name = f"v{_n[0]:03d}" + uuid.uuid5(uuid.NAMESPACE_URL, f"{NAME}{_n[0]}").hex[:12]
     sv = {"visualType": vtype}
     if roles:
         alias, frm, select, proj = {}, [], [], {}
@@ -313,7 +313,7 @@ def pages():
                M("Required entries on duty"), M("Tentative offers"), M("Time-to-hire (days)")]},
                title="Requirement by component", objects=wrap),
     ]
-    roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations by component, occupation, length of service and age. Filter, expand a component, then export from the visual's menu.") + [
+    roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations. Filter, expand a component for its occupations, and export from a visual's menu.") + [
         slicer(24, 92, 296, 62, "Component", "Component", "Component", dropdown=True),
         slicer(336, 92, 296, 62, "Occupation", "Occupation", "Occupational series", dropdown=True),
         slicer(648, 92, 296, 62, "Tenure", "Tenure", "Length of service", dropdown=True),
@@ -323,10 +323,13 @@ def pages():
         card(648, 166, 296, 90, "Separations as % of headcount", "Separations as % of headcount"),
         card(960, 166, 296, 90, "Share under one year", "Leavers with under one year of service"),
         visual("pivotTable", 24, 268, 640, 414, {"Rows": [C("Component", "Component"), C("Occupation", "Occupation")], "Columns": [C("Tenure", "Tenure")],
-               "Values": [M("Headcount")]}, title="Headcount by component and length of service (expand a row for occupations)"),
+               "Values": [M("Headcount")]}, title="Headcount by component and length of service",
+               objects={"rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(True)}}]}),
         visual("tableEx", 676, 268, 580, 414, {"Values": [C("Occupation", "Occupation"), M("Headcount"), M("Separations"), M("Separations as % of headcount"),
                M("Share under one year")]}, title="By occupational series", sort=(MEASURE_TABLE, "Headcount", "m", 2),
-               objects={**wrap, "columnWidth": [{"properties": {"value": lit(210)}, "selector": {"metadata": "Occupation.Occupation"}}]}),
+               objects={**wrap, "columnWidth": [{"properties": {"value": lit(190)}, "selector": {"metadata": "Occupation.Occupation"}},
+                   {"properties": {"value": lit(95)}, "selector": {"metadata": "Separations.Separations as % of headcount"}},
+                   {"properties": {"value": lit(90)}, "selector": {"metadata": "Separations.Share under one year"}}]}),
     ]
     attr = header("Attrition drill-down, FY2026", "DHS separations from OPM's record-level files, October 2025 to September 2026. Select any bar to filter the others; Ctrl+click to add.") + [
         slicer(940, 14, 316, 62, "Component", "Component", "Component", dropdown=True),

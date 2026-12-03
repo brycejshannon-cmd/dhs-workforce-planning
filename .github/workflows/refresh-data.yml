@@ -1,0 +1,42 @@
+# Rebuilds the report data from OPM's Federal Workforce Data.
+# Runs on the 10th of each month (OPM publishes about five weeks after month end, and revises earlier files)
+# and on demand from the Actions tab. Commits only when the numbers change.
+name: Refresh OPM data
+
+on:
+  schedule:
+    - cron: "0 12 10 * *"
+  workflow_dispatch:
+    inputs:
+      fy:
+        description: Fiscal year to load (October to September)
+        default: "2026"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas pyarrow
+      - name: Download OPM files and rebuild the dataset
+        run: python scripts/refresh_data.py --fy "${{ inputs.fy || '2026' }}"
+      - name: Rebuild the Power BI tables and project
+        run: python scripts/build_powerbi.py
+      - name: Commit if the data changed
+        run: |
+          if git diff --quiet -- data/pbi; then
+            echo "No change in OPM data." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data powerbi
+          git commit -m "Refresh OPM data"
+          git push
+          echo "OPM data changed; site and Power BI tables updated." >> "$GITHUB_STEP_SUMMARY"

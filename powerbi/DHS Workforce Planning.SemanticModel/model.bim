@@ -320,6 +320,83 @@
             "expression": "DIVIDE ( [Quits], [Separations] )",
             "formatString": "0%",
             "displayFolder": "Attrition"
+          },
+          {
+            "name": "Headcount",
+            "expression": "SUM ( 'On-board'[Count] )",
+            "formatString": "#,0",
+            "displayFolder": "Roster",
+            "description": "On-board employees at September 30, 2026, from OPM's Employment file."
+          },
+          {
+            "name": "Separations as % of headcount",
+            "expression": "DIVIDE ( [Separations], [Headcount] )",
+            "formatString": "0.0%",
+            "displayFolder": "Roster",
+            "description": "FY2026 separations divided by September 2026 headcount in the same filter."
+          },
+          {
+            "name": "Share of headcount",
+            "expression": "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )",
+            "formatString": "0.0%",
+            "displayFolder": "Roster"
+          }
+        ]
+      },
+      {
+        "name": "On-board",
+        "columns": [
+          {
+            "name": "ComponentId",
+            "dataType": "int64",
+            "sourceColumn": "ComponentId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "OccupationId",
+            "dataType": "int64",
+            "sourceColumn": "OccupationId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "TenureId",
+            "dataType": "int64",
+            "sourceColumn": "TenureId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "AgeId",
+            "dataType": "int64",
+            "sourceColumn": "AgeId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Count",
+            "dataType": "int64",
+            "sourceColumn": "Count",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "On-board",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"onboard.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"ComponentId\", Int64.Type}, {\"OccupationId\", Int64.Type}, {\"TenureId\", Int64.Type}, {\"AgeId\", Int64.Type}, {\"Count\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
           }
         ]
       },
@@ -757,6 +834,34 @@
         "fromColumn": "TrackId",
         "toTable": "Track",
         "toColumn": "TrackId"
+      },
+      {
+        "name": "a6e48558-7de6-5237-bbef-970dc6ab94fa",
+        "fromTable": "On-board",
+        "fromColumn": "ComponentId",
+        "toTable": "Component",
+        "toColumn": "ComponentId"
+      },
+      {
+        "name": "8557aed2-c357-5e99-aedf-676ded13c819",
+        "fromTable": "On-board",
+        "fromColumn": "OccupationId",
+        "toTable": "Occupation",
+        "toColumn": "OccupationId"
+      },
+      {
+        "name": "69b162bf-7d89-50bc-8947-3ae3e71093e0",
+        "fromTable": "On-board",
+        "fromColumn": "TenureId",
+        "toTable": "Tenure",
+        "toColumn": "TenureId"
+      },
+      {
+        "name": "dcec48b3-fffa-5e00-b1f4-4b8e0ca53f02",
+        "fromTable": "On-board",
+        "fromColumn": "AgeId",
+        "toTable": "Age",
+        "toColumn": "AgeId"
       },
       {
         "name": "f560afaa-cb2c-5f18-b780-1eb4cf614013",

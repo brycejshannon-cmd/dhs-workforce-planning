@@ -36,13 +36,13 @@
 
   <h2>Power BI version</h2>
   <div class="prose">
-    <p>The same report built in Power BI Desktop: a star-schema model over the OPM data, with the hiring projection written as DAX measures and a scenario slicer. <a href="DHS_Workforce_Planning.pbix">Download the .pbix file</a> or browse the <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning/tree/main/powerbi">project source</a>.</p>
+    <p>The same report built in Power BI Desktop: a star-schema model over the OPM data, with the hiring projection written as DAX measures, a scenario slicer and a roster page that filters headcount and separations by component, occupation, length of service and age. <a href="DHS_Workforce_Planning.pbix">Download the .pbix file</a> or browse the <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning/tree/main/powerbi">project source</a>.</p>
     <p><a href="DHS_Workforce_Planning.pbix"><img class="shot" src="powerbi/preview.jpg" alt="Power BI report page showing 24,432 DHS separations in FY2026 broken down by occupational series, length of service, reason, month and component" width="1167" height="658"></a></p>
   </div>
 
   <h2>How it was built</h2>
   <div class="prose">
-    <p>A Python script pulls OPM's monthly Separations and Employment files through its public API, keeps the DHS records and writes the dataset the report reads. Running it again after OPM's next monthly release updates every chart. The code is on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
+    <p>A Python script pulls OPM's monthly Separations and Employment files through its public API, keeps the DHS records and writes the dataset the report reads. A scheduled job runs it on the 10th of each month and republishes the site and the Power BI tables only when OPM's numbers change. The code is on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
   </div>
 </main>
 <footer>Sources: OPM Federal Workforce Data (Oct 2025 to Sep 2026), CRS report R48979, OPM Guidance on Time-to-Hire Under the Merit Hiring Plan. Hiring-stage durations, dropout rates and retention effects are illustrative assumptions and are labelled as such throughout.</footer>

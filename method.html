@@ -66,7 +66,7 @@
 <h2>Refreshing the data</h2>
 <p>One command downloads the OPM files, filters to DHS and rebuilds the dataset behind the report:</p>
 <pre><code>python scripts/refresh_data.py --fy 2026</code></pre>
-<p>OPM publishes each month about five weeks after it ends. The script and the report code are on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
+<p>A scheduled GitHub Actions job runs this on the 10th of each month, rebuilds the Power BI tables, and commits only when the numbers change. OPM publishes each month about five weeks after it ends and revises earlier files. The script and the report code are on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
 
 </div></main>
 <footer>Bryce Jacobs-Shannon. Independent analysis of public data; not an official DHS product.</footer>
