@@ -10,7 +10,7 @@
   color-scheme:light;
   --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
   --border:rgba(11,11,11,.10); --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10);
-  --s1:#005288; --s2:#5e9732; --s3:#0078ae; --s4:#c41230; --s5:#5a5b5d;
+  --s1:#005288; --s2:#5e9732; --s3:#0078ae; --s4:#8c8e90; --s5:#5a5b5d;
   --good:#006c10; --critical:#c41230; --neutral:#8c8e90; --chip:#efefef;
   --font:"Segoe UI",system-ui,-apple-system,sans-serif;
 }
@@ -19,7 +19,7 @@
     color-scheme:dark;
     --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
     --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
-    --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#e8607a; --s5:#a9abae;
+    --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#d0d2d4; --s5:#85878a;
     --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
   }
 }
@@ -27,7 +27,7 @@
   color-scheme:dark;
   --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
   --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
-  --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#e8607a; --s5:#a9abae;
+  --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#d0d2d4; --s5:#85878a;
   --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
 }
 *{box-sizing:border-box}
@@ -565,7 +565,8 @@ function render(){
   const topA=[...A].sort((a,b)=>rateOf(b)-rateOf(a))[0], surge=AA.filter(c=>c.eod&&c.hired).sort((a,b)=>(b.need-b.hired)-(a.need-a.hired))[0], earlyTop=[...A].sort((a,b)=>b.early/b.tot-a.early/a.tot).slice(0,2);
   const names=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];
   $('x-sub').textContent=S.scn+' scenario, '+(S.method==='tenure'?'tenure-based':'component-rate')+' attrition, to '+dateTxt+'. '+$('selText').textContent+'.';
-  $('x-lead').textContent=eod?`${who} about ${f0(eod)} new staff on duty by ${dateTxt}. ${pc(Math.min(1,seps/eod),0)} of that replaces people expected to leave; net growth is ${f0(target-start)}.`:`${who} no new hires by ${dateTxt} at requested funding.`;
+  const alt=(()=>{const k=S.method;S.method=k==='tenure'?'rate':'tenure';const v=model().filter(inSel).reduce((a,c)=>a+c.eod,0);S.method=k;return v;})(), eR=S.method==='tenure'?alt:eod, eT=S.method==='tenure'?eod:alt;
+  $('x-lead').textContent=eod?`${who} ${f0(Math.min(eR,eT))} to ${f0(Math.max(eR,eT))} new staff on duty by ${dateTxt}: ${f0(eR)} on the component-rate method and ${f0(eT)} when first-year staff get their own attrition rate. On the method selected, ${pc(Math.min(1,seps/eod),0)} replaces people expected to leave; net growth is ${f0(target-start)}.`:`${who} no new hires by ${dateTxt} at requested funding.`;
   const P=[];
   P.push(['The total is within reach.',`${f0(hiredY)} people were hired in FY2026; the need is ${f0(needY)} a year.`]);
   if(up.length)P.push(['The gap is where the hires land.',`${names(up.map(c=>c.n))} must hire well above last year's pace.`+(dn.length?` ${names(dn.map(c=>c.n))} hired more than they now need.`:'')]);

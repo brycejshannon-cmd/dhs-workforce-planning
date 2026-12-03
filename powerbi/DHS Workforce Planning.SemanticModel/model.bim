@@ -596,6 +596,59 @@
             "expression": "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )",
             "formatString": "0.0%",
             "displayFolder": "Roster"
+          },
+          {
+            "name": "Monthly gap vs FY2026",
+            "expression": "DIVIDE ( [Required entries on duty] - [Hires FY2026 (actual)], 12 )",
+            "formatString": "+#,0;-#,0;0",
+            "displayFolder": "Where to act",
+            "description": "Hires needed per month minus hires made per month in FY2026."
+          },
+          {
+            "name": "Components that must speed up",
+            "expression": "COUNTROWS ( FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] ) >= 1.5 ) ) + 0",
+            "formatString": "0",
+            "displayFolder": "Where to act",
+            "description": "Components needing at least 1.5 times their FY2026 hires."
+          },
+          {
+            "name": "Components with capacity to spare",
+            "expression": "COUNTROWS ( FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] ) < 2 / 3 ) ) + 0",
+            "formatString": "0",
+            "displayFolder": "Where to act",
+            "description": "Components needing less than two-thirds of their FY2026 hires."
+          },
+          {
+            "name": "Status",
+            "expression": "VAR need = [Required entries on duty]\nVAR r = DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )\nRETURN IF ( HASONEVALUE ( Component[Component] ), SWITCH ( TRUE (), need = 0, \"No backfill\", r >= 3, UNICHAR ( 9650 ) & \" Surge\", r >= 1.5, UNICHAR ( 9650 ) & \" Step up\", r >= 2 / 3, UNICHAR ( 10003 ) & \" Hold pace\", UNICHAR ( 10003 ) & \" Capacity to spare\" ) )",
+            "displayFolder": "Where to act",
+            "description": "Surge at 3 times last year's hires or more, step up at 1.5 times, capacity to spare below two-thirds."
+          },
+          {
+            "name": "Action",
+            "expression": "VAR need = [Required entries on duty]\nVAR r = DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )\nVAR days = [Time-to-hire (days)]\nVAR lead = SWITCH ( TRUE (), need = 0, \"Funded positions are below on-board staff. Aim any hiring at local shortfalls.\", r >= 3, \"Needs \" & FORMAT ( r, \"0.0\" ) & \" times last year's hires. Open standing announcements and add HR and vetting capacity now.\", r >= 1.5, \"Needs \" & FORMAT ( r, \"0.0\" ) & \" times last year's hires. Raise the monthly pace and post earlier in the year.\", r >= 2 / 3, \"Last year's pace covers the need. Protect it.\", \"Last year's hires exceed the need. Recruiting capacity could support components in surge.\" )\nVAR driver = IF ( need > 0 && [Net growth] > [Expected separations], \" Growth to target drives the need (+\" & FORMAT ( [Net growth], \"#,0\" ) & \" positions).\", \"\" )\nVAR vet = IF ( need > 0 && days > 80, \" Vetting holds time-to-hire at \" & FORMAT ( days, \"0\" ) & \" days. Start pipelines \" & FORMAT ( ROUND ( days / 30, 0 ), \"0\" ) & \" months ahead.\", \"\" )\nRETURN IF ( HASONEVALUE ( Component[Component] ), lead & driver & vet )",
+            "displayFolder": "Where to act"
+          },
+          {
+            "name": "Bottom line",
+            "expression": "VAR a = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Component rate\" )\nVAR b = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Tenure-based\" )\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\nRETURN \"DHS needs \" & FORMAT ( MIN ( a, b ), \"#,0\" ) & \" to \" & FORMAT ( MAX ( a, b ), \"#,0\" ) & \" new staff on duty by September 30, 2027: \" & FORMAT ( a, \"#,0\" ) & \" on the component-rate method and \" & FORMAT ( b, \"#,0\" ) & \" when first-year staff get their own attrition rate. On the method selected, \" & FORMAT ( DIVIDE ( MIN ( seps, need ), need ), \"0%\" ) & \" replaces people expected to leave; net growth is \" & FORMAT ( [Net growth], \"#,0\" ) & \".\"",
+            "displayFolder": "Summary",
+            "description": "One-sentence headline for the summary page; follows the scenario slicer."
+          },
+          {
+            "name": "Key point text",
+            "expression": "VAR need = [Required entries on duty]\nVAR hired = [Hires FY2026 (actual)]\nVAR top1 = TOPN ( 1, VALUES ( Component[Component] ), [Required entries on duty] - [Hires FY2026 (actual)], DESC )\nVAR dhs = CALCULATE ( [Agency attrition rate], Benchmark[IsDHS] = 1 )\nVAR gov = CALCULATE ( [Agency attrition rate], Benchmark[Agency] = \"Government-wide\" )\nVAR sens = CALCULATE ( [Offers change vs base], ALL ( Sensitivity ), Sensitivity[Input] = \"Target headcount (1%)\", Sensitivity[Direction] = \"Higher\" )\nRETURN SWITCH ( SELECTEDVALUE ( 'Key point'[PointId] ),\n    1, FORMAT ( hired, \"#,0\" ) & \" people were hired in FY2026; the need is \" & FORMAT ( need, \"#,0\" ) & \" a year.\",\n    2, [Components that must speed up] & \" of 12 components must hire well above last year's pace: \" & CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] ) >= 1.5 ), Component[Component], \", \" ) & \". \" & CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] ) < 2 / 3 ), Component[Component], \", \" ) & \" hired more than they now need.\",\n    3, CONCATENATEX ( top1, Component[Component] ) & \" needs \" & FORMAT ( CALCULATE ( [Required entries on duty], top1 ), \"#,0\" ) & \" hires a year and made \" & FORMAT ( CALCULATE ( [Hires FY2026 (actual)], top1 ), \"#,0\" ) & \" in FY2026.\",\n    4, \"DHS lost \" & FORMAT ( dhs, \"0.0%\" ) & \" of staff in FY2026 against \" & FORMAT ( gov, \"0.0%\" ) & \" government-wide.\",\n    5, \"About \" & FORMAT ( [Time-to-hire (days)], \"0\" ) & \" days weighted by need, against the 80-day standard. Law-enforcement vetting is the constraint.\",\n    6, \"A 1% rise in target headcount adds about \" & FORMAT ( sens, \"#,0\" ) & \" tentative offers, more than a 10% move in attrition or dropout.\" )",
+            "displayFolder": "Summary"
+          },
+          {
+            "name": "Decision text",
+            "expression": "VAR top3 = TOPN ( 3, VALUES ( Component[Component] ), [Required entries on duty] - [Hires FY2026 (actual)], DESC )\nVAR early = TOPN ( 2, VALUES ( Component[Component] ), [Share under one year], DESC )\nVAR le = CALCULATE ( VAR t = 2 RETURN CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t ) )\nRETURN SWITCH ( SELECTEDVALUE ( Decision[DecisionId] ),\n    1, \"Shift recruiting and HR capacity toward \" & CONCATENATEX ( top3, Component[Component], \", \", [Required entries on duty] - [Hires FY2026 (actual)], DESC ) & \".\",\n    2, \"Start law-enforcement hiring pipelines \" & FORMAT ( ROUND ( le / 30, 0 ), \"0\" ) & \" months ahead and approve parallel vetting steps.\",\n    3, \"Fund first-year retention pilots at \" & CONCATENATEX ( early, Component[Component], \" and \" ) & \", where the share of leavers with under one year of service is highest.\",\n    4, \"Replace the assumed stage days with DHS time-to-hire records in the first 30 days.\" )",
+            "displayFolder": "Summary"
+          },
+          {
+            "name": "Brief lead",
+            "expression": "VAR need = [Required entries on duty]\nVAR g = [Net growth]\nVAR hired = [Hires FY2026 (actual)]\nVAR nm = SELECTEDVALUE ( Component[Component] )\nRETURN IF ( NOT HASONEVALUE ( Component[Component] ), \"Select one component.\", IF ( need = 0, nm & \" needs no backfill by September 30, 2027: its target of \" & FORMAT ( [Target Sep 2027], \"#,0\" ) & \" is below the \" & FORMAT ( [On-board Sep 2026], \"#,0\" ) & \" on board, and \" & FORMAT ( [Expected separations], \"#,0\" ) & \" expected separations do not close that gap.\", nm & \" needs \" & FORMAT ( need, \"#,0\" ) & \" entries on duty by September 30, 2027 to reach \" & FORMAT ( [Target Sep 2027], \"#,0\" ) & \" staff: \" & IF ( g >= 0, FORMAT ( g, \"#,0\" ) & \" for growth\", \"a planned reduction of \" & FORMAT ( - g, \"#,0\" ) ) & \" and \" & FORMAT ( [Expected separations], \"#,0\" ) & \" expected separations to replace. That is \" & FORMAT ( need / 12, \"#,0\" ) & \" a month, \" & FORMAT ( DIVIDE ( need, hired ), \"0.0\" ) & \" times the pace of FY2026, when it hired \" & FORMAT ( hired, \"#,0\" ) & \".\" ) )",
+            "displayFolder": "Component brief"
           }
         ]
       },
@@ -1028,6 +1081,74 @@
                 "    Typed = Table.TransformColumnTypes(Headers, {{\"StageId\", Int64.Type}, {\"Stage\", type text}, {\"TrackId\", Int64.Type}, {\"OpmTarget\", Int64.Type}, {\"TodayDays\", Int64.Type}, {\"DaysSaved\", Int64.Type}, {\"Action\", type text}})",
                 "in",
                 "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Key point",
+        "columns": [
+          {
+            "name": "PointId",
+            "dataType": "int64",
+            "sourceColumn": "PointId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Key point",
+            "dataType": "string",
+            "sourceColumn": "Key point",
+            "summarizeBy": "none",
+            "sortByColumn": "PointId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Key point",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #table(type table [#\"PointId\" = Int64.Type, #\"Key point\" = text], {{1, \"The total is within reach\"}, {2, \"The gap is where the hires land\"}, {3, \"Largest gap\"}, {4, \"Attrition is near the federal norm\"}, {5, \"Hiring takes too long\"}, {6, \"Most sensitive input\"}})",
+                "in",
+                "    Source"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Decision",
+        "columns": [
+          {
+            "name": "DecisionId",
+            "dataType": "int64",
+            "sourceColumn": "DecisionId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Decision",
+            "dataType": "string",
+            "sourceColumn": "Decision",
+            "summarizeBy": "none",
+            "sortByColumn": "DecisionId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Decision",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = #table(type table [#\"DecisionId\" = Int64.Type, #\"Decision\" = text], {{1, \"Capacity\"}, {2, \"Lead time\"}, {3, \"Retention\"}, {4, \"Data\"}})",
+                "in",
+                "    Source"
               ]
             }
           }

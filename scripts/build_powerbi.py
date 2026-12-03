@@ -119,6 +119,18 @@ def table(name, file, cols, measures=None, hidden=False):
     return t
 
 
+def inline_table(name, cols, rows):
+    """A small label table defined in the query itself. cols: (name, type)"""
+    mtype = {"int64": "Int64.Type", "string": "text"}
+    q = lambda v: '"%s"' % v.replace('"', '""') if isinstance(v, str) else str(v)
+    expr = ["let", "    Source = #table(type table [%s], {%s})" % (", ".join("#\"%s\" = %s" % (c, mtype[t]) for c, t in cols),
+            ", ".join("{%s}" % ", ".join(q(v) for v in r) for r in rows)), "in", "    Source"]
+    columns = [{"name": c, "dataType": t, "sourceColumn": c, "summarizeBy": "none"} for c, t in cols]
+    columns[0]["isHidden"] = True
+    columns[1]["sortByColumn"] = cols[0][0]
+    return {"name": name, "columns": columns, "partitions": [{"name": name, "mode": "import", "source": {"type": "m", "expression": expr}}]}
+
+
 H = {"isHidden": True}
 def row_model(ret):
     """One component's projection under either attrition method; ret picks what the SUMX returns."""
@@ -204,6 +216,74 @@ MEASURES = [
       "FY2026 separations divided by September 2026 headcount in the same filter."),
     m("Share of headcount", "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )", "0.0%", "Roster"),
 ]
+R = "DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )"
+SPEED = "FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && " + R + " >= 1.5 )"
+SPARE = "FILTER ( VALUES ( Component[Component] ), [Required entries on duty] > 0 && " + R + " < 2 / 3 )"
+GAPTOP = "TOPN ( {n}, VALUES ( Component[Component] ), [Required entries on duty] - [Hires FY2026 (actual)], DESC )"
+N0 = lambda x: 'FORMAT ( ' + x + ', "#,0" )'
+BYRATE = 'CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = "Component rate" )'
+BYTEN = 'CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = "Tenure-based" )'
+LEDAYS = "VAR t = 2 RETURN " + ROW_DAYS
+MEASURES += [
+    m("Monthly gap vs FY2026", "DIVIDE ( [Required entries on duty] - [Hires FY2026 (actual)], 12 )", "+#,0;-#,0;0", "Where to act",
+      "Hires needed per month minus hires made per month in FY2026."),
+    m("Components that must speed up", "COUNTROWS ( " + SPEED + " ) + 0", "0", "Where to act", "Components needing at least 1.5 times their FY2026 hires."),
+    m("Components with capacity to spare", "COUNTROWS ( " + SPARE + " ) + 0", "0", "Where to act", "Components needing less than two-thirds of their FY2026 hires."),
+    m("Status",
+      "VAR need = [Required entries on duty]\nVAR r = " + R + "\n"
+      'RETURN IF ( HASONEVALUE ( Component[Component] ), SWITCH ( TRUE (), need = 0, "No backfill", r >= 3, UNICHAR ( 9650 ) & " Surge", '
+      'r >= 1.5, UNICHAR ( 9650 ) & " Step up", r >= 2 / 3, UNICHAR ( 10003 ) & " Hold pace", UNICHAR ( 10003 ) & " Capacity to spare" ) )',
+      None, "Where to act", "Surge at 3 times last year's hires or more, step up at 1.5 times, capacity to spare below two-thirds."),
+    m("Action",
+      "VAR need = [Required entries on duty]\nVAR r = " + R + "\nVAR days = [Time-to-hire (days)]\n"
+      'VAR lead = SWITCH ( TRUE (), need = 0, "Funded positions are below on-board staff. Aim any hiring at local shortfalls.", '
+      'r >= 3, "Needs " & FORMAT ( r, "0.0" ) & " times last year\'s hires. Open standing announcements and add HR and vetting capacity now.", '
+      'r >= 1.5, "Needs " & FORMAT ( r, "0.0" ) & " times last year\'s hires. Raise the monthly pace and post earlier in the year.", '
+      'r >= 2 / 3, "Last year\'s pace covers the need. Protect it.", "Last year\'s hires exceed the need. Recruiting capacity could support components in surge." )\n'
+      'VAR driver = IF ( need > 0 && [Net growth] > [Expected separations], " Growth to target drives the need (+" & ' + N0("[Net growth]") + ' & " positions).", "" )\n'
+      'VAR vet = IF ( need > 0 && days > 80, " Vetting holds time-to-hire at " & FORMAT ( days, "0" ) & " days. Start pipelines " & FORMAT ( ROUND ( days / 30, 0 ), "0" ) & " months ahead.", "" )\n'
+      "RETURN IF ( HASONEVALUE ( Component[Component] ), lead & driver & vet )",
+      None, "Where to act"),
+    m("Bottom line",
+      "VAR a = " + BYRATE + "\nVAR b = " + BYTEN + "\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\n"
+      'RETURN "DHS needs " & ' + N0("MIN ( a, b )") + ' & " to " & ' + N0("MAX ( a, b )") + ' & " new staff on duty by September 30, 2027: " & ' + N0("a")
+      + ' & " on the component-rate method and " & ' + N0("b") + ' & " when first-year staff get their own attrition rate. On the method selected, " & '
+      'FORMAT ( DIVIDE ( MIN ( seps, need ), need ), "0%" ) & " replaces people expected to leave; net growth is " & ' + N0("[Net growth]") + ' & "."',
+      None, "Summary", "One-sentence headline for the summary page; follows the scenario slicer."),
+    m("Key point text",
+      "VAR need = [Required entries on duty]\nVAR hired = [Hires FY2026 (actual)]\n"
+      "VAR top1 = " + GAPTOP.format(n=1) + "\n"
+      'VAR dhs = CALCULATE ( [Agency attrition rate], Benchmark[IsDHS] = 1 )\nVAR gov = CALCULATE ( [Agency attrition rate], Benchmark[Agency] = "Government-wide" )\n'
+      'VAR sens = CALCULATE ( [Offers change vs base], ALL ( Sensitivity ), Sensitivity[Input] = "Target headcount (1%)", Sensitivity[Direction] = "Higher" )\n'
+      "RETURN SWITCH ( SELECTEDVALUE ( 'Key point'[PointId] ),\n"
+      '    1, ' + N0("hired") + ' & " people were hired in FY2026; the need is " & ' + N0("need") + ' & " a year.",\n'
+      '    2, [Components that must speed up] & " of 12 components must hire well above last year\'s pace: " & CONCATENATEX ( ' + SPEED + ', Component[Component], ", " ) & ". " '
+      '& CONCATENATEX ( ' + SPARE + ', Component[Component], ", " ) & " hired more than they now need.",\n'
+      '    3, CONCATENATEX ( top1, Component[Component] ) & " needs " & ' + N0("CALCULATE ( [Required entries on duty], top1 )") + ' & " hires a year and made " & '
+      + N0("CALCULATE ( [Hires FY2026 (actual)], top1 )") + ' & " in FY2026.",\n'
+      '    4, "DHS lost " & FORMAT ( dhs, "0.0%" ) & " of staff in FY2026 against " & FORMAT ( gov, "0.0%" ) & " government-wide.",\n'
+      '    5, "About " & FORMAT ( [Time-to-hire (days)], "0" ) & " days weighted by need, against the 80-day standard. Law-enforcement vetting is the constraint.",\n'
+      '    6, "A 1% rise in target headcount adds about " & ' + N0("sens") + ' & " tentative offers, more than a 10% move in attrition or dropout." )',
+      None, "Summary"),
+    m("Decision text",
+      "VAR top3 = " + GAPTOP.format(n=3) + "\nVAR early = TOPN ( 2, VALUES ( Component[Component] ), [Share under one year], DESC )\nVAR le = " + LEDAYS.replace("VAR t = 2 RETURN ", "CALCULATE ( VAR t = 2 RETURN ") + " )\n"
+      "RETURN SWITCH ( SELECTEDVALUE ( Decision[DecisionId] ),\n"
+      '    1, "Shift recruiting and HR capacity toward " & CONCATENATEX ( top3, Component[Component], ", ", [Required entries on duty] - [Hires FY2026 (actual)], DESC ) & ".",\n'
+      '    2, "Start law-enforcement hiring pipelines " & FORMAT ( ROUND ( le / 30, 0 ), "0" ) & " months ahead and approve parallel vetting steps.",\n'
+      '    3, "Fund first-year retention pilots at " & CONCATENATEX ( early, Component[Component], " and " ) & ", where the share of leavers with under one year of service is highest.",\n'
+      '    4, "Replace the assumed stage days with DHS time-to-hire records in the first 30 days." )',
+      None, "Summary"),
+    m("Brief lead",
+      "VAR need = [Required entries on duty]\nVAR g = [Net growth]\nVAR hired = [Hires FY2026 (actual)]\nVAR nm = SELECTEDVALUE ( Component[Component] )\n"
+      'RETURN IF ( NOT HASONEVALUE ( Component[Component] ), "Select one component.", IF ( need = 0, '
+      'nm & " needs no backfill by September 30, 2027: its target of " & ' + N0("[Target Sep 2027]") + ' & " is below the " & ' + N0("[On-board Sep 2026]") + ' & " on board, and " & '
+      + N0("[Expected separations]") + ' & " expected separations do not close that gap.", '
+      'nm & " needs " & ' + N0("need") + ' & " entries on duty by September 30, 2027 to reach " & ' + N0("[Target Sep 2027]") + ' & " staff: " & '
+      'IF ( g >= 0, ' + N0("g") + ' & " for growth", "a planned reduction of " & ' + N0("- g") + ' ) & " and " & ' + N0("[Expected separations]")
+      + ' & " expected separations to replace. That is " & ' + N0("need / 12") + ' & " a month, " & FORMAT ( DIVIDE ( need, hired ), "0.0" ) & " times the pace of FY2026, when it hired " & '
+      + N0("hired") + ' & "." ) )',
+      None, "Component brief"),
+]
 for x in MEASURES:
     if x["formatString"] is None:
         del x["formatString"]
@@ -236,6 +316,11 @@ def model():
         table("Track", "track", [("TrackId", "TrackId", "int64", H), ("Track", "Track", "string", {"sortByColumn": "TrackId"})]),
         table("Hiring stage", "stage", [("StageId", "StageId", "int64", H), ("Stage", "Stage", "string", {"sortByColumn": "StageId"}), ("TrackId", "TrackId", "int64", H),
               ("OPM target", "OpmTarget", "int64", H), ("Today days", "TodayDays", "int64", H), ("Days saved", "DaysSaved", "int64", H), ("Action", "Action", "string")]),
+        inline_table("Key point", [("PointId", "int64"), ("Key point", "string")], [
+            (1, "The total is within reach"), (2, "The gap is where the hires land"), (3, "Largest gap"),
+            (4, "Attrition is near the federal norm"), (5, "Hiring takes too long"), (6, "Most sensitive input")]),
+        inline_table("Decision", [("DecisionId", "int64"), ("Decision", "string")], [
+            (1, "Capacity"), (2, "Lead time"), (3, "Retention"), (4, "Data")]),
     ]
     rel = lambda ft, fc, tt, tc: {"name": str(uuid.uuid5(uuid.NAMESPACE_URL, ft + fc + tt)), "fromTable": ft, "fromColumn": fc, "toTable": tt, "toColumn": tc}
     rels = [rel("Separations", "ComponentId", "Component", "ComponentId"), rel("Separations", "OccupationId", "Occupation", "OccupationId"),
@@ -429,9 +514,54 @@ def pages():
         visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
                title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),
     ]
+    def widths(**kw):
+        return [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in kw.items()]
+    big = {"values": [{"properties": {"wordWrap": lit(True), "fontSize": lit(12)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}]}
+    summary = header("Executive summary", "Six key points and four decisions, written from the data. They follow the scenario and method.", 600) + [
+        slicer(640, 14, 296, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
+        slicer(952, 14, 304, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+        visual("tableEx", 24, 92, 1232, 96, {"Values": [M("Bottom line")]}, objects={**big, "columnWidth": widths(**{"Separations.Bottom line": 1190})}),
+        visual("tableEx", 24, 200, 760, 482, {"Values": [C("Key point", "Key point"), M("Key point text")]}, title="Key points", sort=("Key point", "Key point", "c", 1),
+               objects={**big, "columnWidth": widths(**{"Key point.Key point": 210, "Separations.Key point text": 510})}),
+        visual("tableEx", 796, 200, 460, 482, {"Values": [C("Decision", "Decision"), M("Decision text")]}, title="Decisions for leadership", sort=("Decision", "Decision", "c", 1),
+               objects={**big, "columnWidth": widths(**{"Decision.Decision": 100, "Separations.Decision text": 320})}),
+    ]
+    act = header("Where to act", "Each component's hiring need against the hires it made in FY2026, with a status and an action.", 600) + [
+        slicer(640, 14, 296, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
+        slicer(952, 14, 304, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+        card(24, 92, 296, 96, "Required entries on duty", "Hires needed, yearly rate"),
+        card(336, 92, 296, 96, "Hires FY2026 (actual)", "Hired in FY2026"),
+        card(648, 92, 296, 96, "Components that must speed up", "Components that must speed up"),
+        card(960, 92, 296, 96, "Components with capacity to spare", "Components with capacity to spare"),
+        visual("clusteredBarChart", 24, 200, 440, 482, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty"), M("Hires FY2026 (actual)")]},
+               title="Hires needed against last year's hires", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2)),
+        visual("tableEx", 476, 200, 780, 482, {"Values": [C("Component", "Component"), M("Status"), M("Hires needed vs FY2026 hires"), M("Monthly gap vs FY2026"), M("Action")]},
+               title="What to do, by component", sort=(MEASURE_TABLE, "Hires needed vs FY2026 hires", "m", 2),
+               objects={**wrap, "columnWidth": widths(**{"Component.Component": 110, "Separations.Status": 120, "Separations.Hires needed vs FY2026 hires": 80,
+                                                        "Separations.Monthly gap vs FY2026": 80, "Separations.Action": 350})}),
+    ]
+    brief = header("Component brief", "Pick one component for a one-page brief. Export to PDF from the File menu.", 520) + [
+        slicer(560, 14, 216, 62, "Component", "Component", "Component", select="USCIS", single=True, dropdown=True),
+        slicer(788, 14, 216, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
+        slicer(1016, 14, 240, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+        visual("tableEx", 24, 92, 1232, 96, {"Values": [M("Brief lead")]}, objects={**big, "columnWidth": widths(**{"Separations.Brief lead": 1190})}),
+        card(24, 200, 195, 90, "On-board Sep 2026", "On board"),
+        card(231, 200, 195, 90, "Target Sep 2027", "Target"),
+        card(438, 200, 195, 90, "Expected separations", "Expected separations"),
+        card(645, 200, 195, 90, "Required entries on duty", "Entries on duty needed"),
+        card(852, 200, 195, 90, "Tentative offers", "Tentative offers"),
+        card(1059, 200, 197, 90, "Time-to-hire (days)", "Time-to-hire (days)"),
+        visual("clusteredBarChart", 24, 302, 610, 250, {"Category": [C("Occupation", "Occupation")], "Y": [M("Separations")]},
+               title="Occupations losing the most people, FY2026", sort=(MEASURE_TABLE, "Separations", "m", 2),
+               objects={"categoryAxis": [{"properties": {"maxMarginFactor": lit(45)}}]}),
+        visual("clusteredBarChart", 646, 302, 610, 250, {"Category": [C("Separation type", "Separation type")], "Y": [M("Separations")]},
+               title="Why people left in FY2026", sort=(MEASURE_TABLE, "Separations", "m", 2), objects=labels_on),
+        visual("tableEx", 24, 564, 1232, 118, {"Values": [C("Component", "Component"), M("Status"), M("Action")]}, title="Recommended action",
+               objects={**big, "columnWidth": widths(**{"Component.Component": 130, "Separations.Status": 150, "Separations.Action": 910})}),
+    ]
     out = []
-    for i, (title, vs) in enumerate((("Overview", overview), ("Roster", roster), ("Attrition drill-down", attr), ("Time to hire", tth),
-                                     ("Sensitivity and benchmark", checks))):
+    for i, (title, vs) in enumerate((("Summary", summary), ("Overview", overview), ("Where to act", act), ("Roster", roster), ("Attrition drill-down", attr),
+                                     ("Time to hire", tth), ("Sensitivity and benchmark", checks), ("Component brief", brief))):
         out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
                     "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#f3f2f1")}}, "transparency": lit(0)}}]}}),
                     "filters": "[]", "visualContainers": vs})
@@ -441,7 +571,7 @@ def pages():
 THEME = {
     "name": "DHS Workforce Planning",
     # DHS colour palette (dhs.gov colour-palette page); no grid lines on any chart
-    "dataColors": ["#005288", "#5e9732", "#0078ae", "#c41230", "#5a5b5d", "#003e67", "#8c8e90", "#b8cfde"],
+    "dataColors": ["#005288", "#5e9732", "#0078ae", "#8c8e90", "#5a5b5d", "#003e67", "#b8cfde", "#c0c2c4"],
     "background": "#ffffff", "foreground": "#191919", "tableAccent": "#005288",
     "visualStyles": {"*": {"*": {"categoryAxis": [{"gridlineShow": False}], "valueAxis": [{"gridlineShow": False}]}}},
     "textClasses": {"label": {"fontFace": "Segoe UI", "color": "#444444"}, "callout": {"fontFace": "Segoe UI Semibold", "color": "#191919"},
