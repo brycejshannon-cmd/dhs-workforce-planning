@@ -562,21 +562,21 @@ function render(){
 
   // executive summary
   const bH=DHS.bench.find(b=>b.code==='HS'), bG=DHS.bench.find(b=>b.code==='ALL'), br=b=>b.tot/((b.e25+b.e26)/2), who=S.sel.size?'The selected components need':'DHS needs';
-  const topA=[...A].sort((a,b)=>rateOf(b)-rateOf(a))[0], surge=AA.filter(c=>c.eod&&c.hired).sort((a,b)=>b.r-a.r)[0], earlyTop=[...A].sort((a,b)=>b.early/b.tot-a.early/a.tot).slice(0,2);
+  const topA=[...A].sort((a,b)=>rateOf(b)-rateOf(a))[0], surge=AA.filter(c=>c.eod&&c.hired).sort((a,b)=>(b.need-b.hired)-(a.need-a.hired))[0], earlyTop=[...A].sort((a,b)=>b.early/b.tot-a.early/a.tot).slice(0,2);
   const names=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];
   $('x-sub').textContent=S.scn+' scenario, '+(S.method==='tenure'?'tenure-based':'component-rate')+' attrition, to '+dateTxt+'. '+$('selText').textContent+'.';
   $('x-lead').textContent=eod?`${who} about ${f0(eod)} new staff on duty by ${dateTxt}. ${pc(Math.min(1,seps/eod),0)} of that replaces people expected to leave; net growth is ${f0(target-start)}.`:`${who} no new hires by ${dateTxt} at requested funding.`;
   const P=[];
   P.push(['The total is within reach.',`${f0(hiredY)} people were hired in FY2026; the need is ${f0(needY)} a year.`]);
   if(up.length)P.push(['The gap is where the hires land.',`${names(up.map(c=>c.n))} must hire well above last year's pace.`+(dn.length?` ${names(dn.map(c=>c.n))} hired more than they now need.`:'')]);
-  if(surge&&surge.r>=1.5)P.push([surge.n+' is the largest stretch.',`It needs ${f0(surge.need)} hires a year and made ${f0(surge.hired)} in FY2026, ${surge.r.toFixed(1)} times the pace.`]);
+  if(surge&&surge.r>=1.5)P.push([surge.n+' has the largest gap.',`It needs ${f0(surge.need)} hires a year and made ${f0(surge.hired)} in FY2026, ${surge.r.toFixed(1)} times the pace.`]);
   if(bH&&bG&&!S.sel.size)P.push(['Attrition is near the federal norm.',`DHS lost ${pc(br(bH))} of staff in FY2026 against ${pc(br(bG))} government-wide. ${topA.n} is highest at ${pc(rateOf(topA))}.`]);
   else P.push(['Attrition varies widely.',`${topA.n} is highest at ${pc(rateOf(topA))} in FY2026.`]);
   if(eod)P.push(['Hiring takes too long.',`About ${Math.round(tth)} days weighted by need, against the 80-day standard. Law-enforcement vetting is the constraint: ${tthCur(2)} days today, ${tthPlan(2)} under the plan.`]);
   if(base)P.push(['The estimate is most sensitive to '+big.label.split(',')[0].toLowerCase()+'.',`A ${big.label.includes('1%')?'1%':'10%'} move shifts tentative offers by about ${f0(Math.max(Math.abs(big.lo),Math.abs(big.hi)))}.`]);
   $('x-pts').innerHTML=P.map(([b,t])=>`<li><strong>${b}</strong> ${t}</li>`).join('');
   const Dn=[];
-  if(up.length)Dn.push(`Shift recruiting and HR capacity toward ${names(up.slice().sort((a,b)=>b.r-a.r).slice(0,3).map(c=>c.n))}.`);
+  if(up.length)Dn.push(`Shift recruiting and HR capacity toward ${names(up.slice().sort((a,b)=>(b.need-b.hired)-(a.need-a.hired)).slice(0,3).map(c=>c.n))}.`);
   Dn.push(`Start law-enforcement hiring pipelines ${Math.round((sc0.plan?tthPlan(2):tthCur(2))/30)} months ahead and approve parallel vetting steps.`);
   Dn.push(`Fund first-two-year retention pilots at ${names(earlyTop.map(c=>c.n))}, where ${earlyTop.map(c=>pc(c.early/c.tot,0)).join(' and ')} of leavers had under 2 years of service.`);
   Dn.push('Replace the assumed stage days with DHS time-to-hire records in the first 30 days.');
