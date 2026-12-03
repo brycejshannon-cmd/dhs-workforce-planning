@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "DHS Workforce Planning"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "fb77c2f6-453b-5de2-9b0a-aae13b737eea"
+  }
+}

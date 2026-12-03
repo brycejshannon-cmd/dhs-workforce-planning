@@ -15,6 +15,9 @@ An independent analysis of public data by Bryce Jacobs-Shannon. Not an official 
 | `briefing.pdf` | Two-page written briefing |
 | `DHS_Workforce_Hiring_Model.xlsx` | The projection as an Excel workbook with live formulas |
 | `scripts/refresh_data.py` | Downloads OPM data and rebuilds `data/dhs-data.js` |
+| `DHS_Workforce_Planning.pbix` | The report in Power BI: star-schema model, DAX measures, scenario slicer |
+| `powerbi/` | Power BI project source (model and report as text files) |
+| `scripts/build_powerbi.py` | Writes `data/pbi/*.csv` and the Power BI project from `data/dhs-data.js` |
 
 ## Refreshing the data
 

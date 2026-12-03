@@ -1,0 +1,783 @@
+{
+  "name": "DHS Workforce Planning",
+  "compatibilityLevel": 1567,
+  "model": {
+    "culture": "en-US",
+    "sourceQueryCulture": "en-US",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "dataAccessOptions": {
+      "legacyRedirects": true,
+      "returnErrorValuesAsNull": true
+    },
+    "tables": [
+      {
+        "name": "Component",
+        "columns": [
+          {
+            "name": "ComponentId",
+            "dataType": "int64",
+            "sourceColumn": "ComponentId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Component",
+            "dataType": "string",
+            "sourceColumn": "Component",
+            "summarizeBy": "none",
+            "sortByColumn": "ComponentId"
+          },
+          {
+            "name": "Prior year",
+            "dataType": "int64",
+            "sourceColumn": "PriorYear",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Start",
+            "dataType": "int64",
+            "sourceColumn": "Start",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Target",
+            "dataType": "int64",
+            "sourceColumn": "Target",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "TrackId",
+            "dataType": "int64",
+            "sourceColumn": "TrackId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Dropout",
+            "dataType": "double",
+            "sourceColumn": "Dropout",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "FY2026 separations",
+            "dataType": "int64",
+            "sourceColumn": "Separations",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Deferred resignations",
+            "dataType": "int64",
+            "sourceColumn": "DeferredResignations",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Component",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"component.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"ComponentId\", Int64.Type}, {\"Component\", type text}, {\"PriorYear\", Int64.Type}, {\"Start\", Int64.Type}, {\"Target\", Int64.Type}, {\"TrackId\", Int64.Type}, {\"Dropout\", type number}, {\"Separations\", Int64.Type}, {\"DeferredResignations\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Separations",
+        "columns": [
+          {
+            "name": "ComponentId",
+            "dataType": "int64",
+            "sourceColumn": "ComponentId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "OccupationId",
+            "dataType": "int64",
+            "sourceColumn": "OccupationId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "MonthId",
+            "dataType": "int64",
+            "sourceColumn": "MonthId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "TypeId",
+            "dataType": "int64",
+            "sourceColumn": "TypeId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "TenureId",
+            "dataType": "int64",
+            "sourceColumn": "TenureId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "AgeId",
+            "dataType": "int64",
+            "sourceColumn": "AgeId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "StateId",
+            "dataType": "int64",
+            "sourceColumn": "StateId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Count",
+            "dataType": "int64",
+            "sourceColumn": "Count",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Separations",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"separations.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"ComponentId\", Int64.Type}, {\"OccupationId\", Int64.Type}, {\"MonthId\", Int64.Type}, {\"TypeId\", Int64.Type}, {\"TenureId\", Int64.Type}, {\"AgeId\", Int64.Type}, {\"StateId\", Int64.Type}, {\"Count\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Attrition multiplier",
+            "expression": "SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 )",
+            "formatString": "0.00",
+            "displayFolder": "Scenario",
+            "description": "Plan scenario applies when no single scenario is selected."
+          },
+          {
+            "name": "Dropout factor",
+            "expression": "SELECTEDVALUE ( Scenario[Dropout factor], 0.8 )",
+            "formatString": "0.00",
+            "displayFolder": "Scenario"
+          },
+          {
+            "name": "Plan timeline",
+            "expression": "SELECTEDVALUE ( Scenario[Plan timeline], 1 )",
+            "formatString": "0",
+            "displayFolder": "Scenario"
+          },
+          {
+            "name": "Scenario label",
+            "expression": "\"Scenario: \" & SELECTEDVALUE ( Scenario[Scenario], \"Plan\" )",
+            "displayFolder": "Scenario"
+          },
+          {
+            "name": "On-board Sep 2026",
+            "expression": "SUM ( Component[Start] )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Target Sep 2027",
+            "expression": "SUM ( Component[Target] )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Net growth",
+            "expression": "[Target Sep 2027] - [On-board Sep 2026]",
+            "formatString": "#,0;(#,0);0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Expected separations",
+            "expression": "SUMX ( Component, ROUND ( ( Component[Start] + Component[Target] ) / 2 * DIVIDE ( Component[FY2026 separations], ( Component[Start] + Component[Prior year] ) / 2 ) * [Attrition multiplier], 0 ) )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Average of start and target headcount, times the FY2026 attrition rate, times the scenario multiplier."
+          },
+          {
+            "name": "Required entries on duty",
+            "expression": "SUMX ( Component, MAX ( 0, Component[Target] - Component[Start] + [Expected separations] ) )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Target minus start, plus expected separations, never below zero, by component."
+          },
+          {
+            "name": "Tentative offers",
+            "expression": "SUMX ( Component, ROUNDUP ( DIVIDE ( [Required entries on duty], 1 - Component[Dropout] * [Dropout factor] ), 0 ) )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Hires per month",
+            "expression": "DIVIDE ( [Required entries on duty], 12 )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Time-to-hire (days)",
+            "expression": "VAR hires = [Required entries on duty]\nVAR weighted = SUMX ( Component, VAR t = Component[TrackId] RETURN [Required entries on duty] * CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t ) )\nVAR plain = AVERAGEX ( Component, VAR t = Component[TrackId] RETURN CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t ) )\nRETURN IF ( hires > 0, DIVIDE ( weighted, hires ), plain )",
+            "formatString": "0",
+            "displayFolder": "Time to hire",
+            "description": "Each component's hiring-track days, weighted by its required entries on duty."
+          },
+          {
+            "name": "Days over 80-day standard",
+            "expression": "[Time-to-hire (days)] - 80",
+            "formatString": "0;(0);0",
+            "displayFolder": "Time to hire"
+          },
+          {
+            "name": "Days today",
+            "expression": "SUM ( 'Hiring stage'[Today days] )",
+            "formatString": "0",
+            "displayFolder": "Time to hire"
+          },
+          {
+            "name": "Days under plan",
+            "expression": "SUM ( 'Hiring stage'[Today days] ) - SUM ( 'Hiring stage'[Days saved] )",
+            "formatString": "0",
+            "displayFolder": "Time to hire"
+          },
+          {
+            "name": "OPM target days",
+            "expression": "SUM ( 'Hiring stage'[OPM target] )",
+            "formatString": "0",
+            "displayFolder": "Time to hire"
+          },
+          {
+            "name": "Days saved",
+            "expression": "SUM ( 'Hiring stage'[Days saved] )",
+            "formatString": "0",
+            "displayFolder": "Time to hire"
+          },
+          {
+            "name": "Separations",
+            "expression": "SUM ( Separations[Count] )",
+            "formatString": "#,0",
+            "displayFolder": "Attrition"
+          },
+          {
+            "name": "Average on-board",
+            "expression": "SUMX ( Component, ( Component[Start] + Component[Prior year] ) / 2 )",
+            "formatString": "#,0",
+            "displayFolder": "Attrition"
+          },
+          {
+            "name": "Attrition rate",
+            "expression": "DIVIDE ( [Separations], [Average on-board] )",
+            "formatString": "0.0%",
+            "displayFolder": "Attrition",
+            "description": "Separations in the current filter as a share of the component's average on-board headcount."
+          },
+          {
+            "name": "Separations under one year",
+            "expression": "CALCULATE ( [Separations], Tenure[TenureId] = 0 )",
+            "formatString": "#,0",
+            "displayFolder": "Attrition"
+          },
+          {
+            "name": "Share under one year",
+            "expression": "DIVIDE ( [Separations under one year], [Separations] )",
+            "formatString": "0%",
+            "displayFolder": "Attrition"
+          },
+          {
+            "name": "Quits",
+            "expression": "CALCULATE ( [Separations], 'Separation type'[TypeId] = 0 )",
+            "formatString": "#,0",
+            "displayFolder": "Attrition"
+          },
+          {
+            "name": "Quit share",
+            "expression": "DIVIDE ( [Quits], [Separations] )",
+            "formatString": "0%",
+            "displayFolder": "Attrition"
+          }
+        ]
+      },
+      {
+        "name": "Occupation",
+        "columns": [
+          {
+            "name": "OccupationId",
+            "dataType": "int64",
+            "sourceColumn": "OccupationId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Occupation",
+            "dataType": "string",
+            "sourceColumn": "Occupation",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Occupation",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"occupation.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"OccupationId\", Int64.Type}, {\"Occupation\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Month",
+        "columns": [
+          {
+            "name": "MonthId",
+            "dataType": "int64",
+            "sourceColumn": "MonthId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Month",
+            "dataType": "string",
+            "sourceColumn": "Month",
+            "summarizeBy": "none",
+            "sortByColumn": "MonthId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Month",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"month.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"MonthId\", Int64.Type}, {\"Month\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Separation type",
+        "columns": [
+          {
+            "name": "TypeId",
+            "dataType": "int64",
+            "sourceColumn": "TypeId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Separation type",
+            "dataType": "string",
+            "sourceColumn": "Separation type",
+            "summarizeBy": "none",
+            "sortByColumn": "TypeId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Separation type",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"type.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"TypeId\", Int64.Type}, {\"Separation type\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Tenure",
+        "columns": [
+          {
+            "name": "TenureId",
+            "dataType": "int64",
+            "sourceColumn": "TenureId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Tenure",
+            "dataType": "string",
+            "sourceColumn": "Tenure",
+            "summarizeBy": "none",
+            "sortByColumn": "TenureId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Tenure",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"tenure.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"TenureId\", Int64.Type}, {\"Tenure\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Age",
+        "columns": [
+          {
+            "name": "AgeId",
+            "dataType": "int64",
+            "sourceColumn": "AgeId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Age",
+            "dataType": "string",
+            "sourceColumn": "Age",
+            "summarizeBy": "none",
+            "sortByColumn": "AgeId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Age",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"age.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"AgeId\", Int64.Type}, {\"Age\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "State",
+        "columns": [
+          {
+            "name": "StateId",
+            "dataType": "int64",
+            "sourceColumn": "StateId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "State",
+            "dataType": "string",
+            "sourceColumn": "State",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "State",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"state.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"StateId\", Int64.Type}, {\"State\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Scenario",
+        "columns": [
+          {
+            "name": "Scenario",
+            "dataType": "string",
+            "sourceColumn": "Scenario",
+            "summarizeBy": "none",
+            "sortByColumn": "ScenarioOrder"
+          },
+          {
+            "name": "ScenarioOrder",
+            "dataType": "int64",
+            "sourceColumn": "ScenarioOrder",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Attrition multiplier",
+            "dataType": "double",
+            "sourceColumn": "AttritionMultiplier",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Dropout factor",
+            "dataType": "double",
+            "sourceColumn": "DropoutFactor",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Plan timeline",
+            "dataType": "int64",
+            "sourceColumn": "PlanTimeline",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Scenario",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"scenario.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Scenario\", type text}, {\"ScenarioOrder\", Int64.Type}, {\"AttritionMultiplier\", type number}, {\"DropoutFactor\", type number}, {\"PlanTimeline\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Track",
+        "columns": [
+          {
+            "name": "TrackId",
+            "dataType": "int64",
+            "sourceColumn": "TrackId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Track",
+            "dataType": "string",
+            "sourceColumn": "Track",
+            "summarizeBy": "none",
+            "sortByColumn": "TrackId"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Track",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"track.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"TrackId\", Int64.Type}, {\"Track\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Hiring stage",
+        "columns": [
+          {
+            "name": "StageId",
+            "dataType": "int64",
+            "sourceColumn": "StageId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Stage",
+            "dataType": "string",
+            "sourceColumn": "Stage",
+            "summarizeBy": "none",
+            "sortByColumn": "StageId"
+          },
+          {
+            "name": "TrackId",
+            "dataType": "int64",
+            "sourceColumn": "TrackId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "OPM target",
+            "dataType": "int64",
+            "sourceColumn": "OpmTarget",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Today days",
+            "dataType": "int64",
+            "sourceColumn": "TodayDays",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Days saved",
+            "dataType": "int64",
+            "sourceColumn": "DaysSaved",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Action",
+            "dataType": "string",
+            "sourceColumn": "Action",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Hiring stage",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"stage.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"StageId\", Int64.Type}, {\"Stage\", type text}, {\"TrackId\", Int64.Type}, {\"OpmTarget\", Int64.Type}, {\"TodayDays\", Int64.Type}, {\"DaysSaved\", Int64.Type}, {\"Action\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "8ba70508-632a-57b5-bbae-5afc015fc914",
+        "fromTable": "Separations",
+        "fromColumn": "ComponentId",
+        "toTable": "Component",
+        "toColumn": "ComponentId"
+      },
+      {
+        "name": "870bb82c-5bd9-5032-af52-02c5d6ecd50b",
+        "fromTable": "Separations",
+        "fromColumn": "OccupationId",
+        "toTable": "Occupation",
+        "toColumn": "OccupationId"
+      },
+      {
+        "name": "ea3c1512-cb6f-5a3f-81e5-724ad0636b25",
+        "fromTable": "Separations",
+        "fromColumn": "MonthId",
+        "toTable": "Month",
+        "toColumn": "MonthId"
+      },
+      {
+        "name": "a7d4373c-3b5b-545d-b827-4a3d0483df51",
+        "fromTable": "Separations",
+        "fromColumn": "TypeId",
+        "toTable": "Separation type",
+        "toColumn": "TypeId"
+      },
+      {
+        "name": "5028af28-3a15-58d3-8e06-9030beea4950",
+        "fromTable": "Separations",
+        "fromColumn": "TenureId",
+        "toTable": "Tenure",
+        "toColumn": "TenureId"
+      },
+      {
+        "name": "fc7611c6-9627-5b41-8169-c673a6a5fabe",
+        "fromTable": "Separations",
+        "fromColumn": "AgeId",
+        "toTable": "Age",
+        "toColumn": "AgeId"
+      },
+      {
+        "name": "8c7adac5-f9c2-52d3-b2c6-2dacaf731fbf",
+        "fromTable": "Separations",
+        "fromColumn": "StateId",
+        "toTable": "State",
+        "toColumn": "StateId"
+      },
+      {
+        "name": "0cf938a1-fe16-5a46-8f0d-fb2d0c426c52",
+        "fromTable": "Component",
+        "fromColumn": "TrackId",
+        "toTable": "Track",
+        "toColumn": "TrackId"
+      },
+      {
+        "name": "f560afaa-cb2c-5f18-b780-1eb4cf614013",
+        "fromTable": "Hiring stage",
+        "fromColumn": "TrackId",
+        "toTable": "Track",
+        "toColumn": "TrackId"
+      }
+    ],
+    "expressions": [
+      {
+        "name": "BaseUrl",
+        "kind": "m",
+        "expression": "\"https://brycejshannon-cmd.github.io/dhs-workforce-planning/data/pbi/\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "annotations": [
+      {
+        "name": "__PBI_TimeIntelligenceEnabled",
+        "value": "0"
+      }
+    ]
+  }
+}

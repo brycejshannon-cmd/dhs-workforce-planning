@@ -1,0 +1,393 @@
+"""Build the Power BI version of the report.
+
+Reads data/dhs-data.js (written by refresh_data.py) and produces:
+  data/pbi/*.csv                      star-schema tables the Power BI model imports
+  powerbi/DHS Workforce Planning.pbip a Power BI project: semantic model (model.bim) and report
+
+    python scripts/build_powerbi.py
+
+The model imports the CSV files from the published site, so it refreshes on any PC.
+Assumptions (targets, hiring tracks, dropout rates, stage days) mirror report.html.
+"""
+import csv, json, os, uuid
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NAME = "DHS Workforce Planning"
+BASE_URL = "https://brycejshannon-cmd.github.io/dhs-workforce-planning/data/pbi/"
+
+# id, OPM code, name, target (None = hold at Sep 2026 on-board), track, pre-start dropout
+CFG = [("HQ", "HSAA", "DHS HQ", 5744, 0, .10), ("USCIS", "HSAB", "USCIS", 25067, 0, .10),
+       ("USCG", "HSAC", "Coast Guard (civ.)", 10397, 0, .10), ("USSS", "HSAD", "Secret Service", 9239, 2, .35),
+       ("OIG", "HSAE", "OIG", 724, 0, .10), ("ICE", "HSBB", "ICE", 30102, 2, .35),
+       ("TSA", "HSBC", "TSA", 53199, 1, .20), ("CBP", "HSBD", "CBP", 69608, 2, .35),
+       ("FLETC", "HSBE", "FLETC", None, 0, .10), ("CISA", "HSCA", "CISA", 2865, 0, .10),
+       ("FEMA", "HSCB", "FEMA", None, 0, .10), ("ST", "HSFA", "S&T", 408, 0, .10)]
+SCENARIOS = [("Baseline", 1, 1.0, 1.0, 0), ("Plan", 2, 0.85, 0.8, 1), ("Stress", 3, 1.2, 1.1, 0)]
+TRACKS = ["Standard GS", "High-volume frontline", "Law enforcement"]
+# stage, OPM target days, (today, saved) for each track, action
+STAGES = [
+    ("Validate need", 2, (4, 2), (3, 1), (4, 2), "Pre-approve actions in the annual staffing plan"),
+    ("Job analysis and assessment", 6, (10, 4), (4, 2), (6, 2), "Keep standard position descriptions and assessments ready"),
+    ("Post announcement", 2, (3, 1), (2, 0), (3, 1), "Use announcement templates by occupation"),
+    ("Open period", 10, (7, 0), (14, 4), (14, 4), "Short open periods with applicant caps; shared certificates"),
+    ("Evaluate applicants", 15, (16, 3), (20, 6), (35, 10), "Skills assessment before the certificate; panels booked early"),
+    ("Issue certificate", 1, (2, 1), (2, 1), (3, 1), "Issue the certificate the day rating closes"),
+    ("Interview and select", 15, (24, 9), (10, 3), (20, 6), "Book interviews before posting; 15-day selection clock"),
+    ("Tentative offer", 3, (4, 1), (4, 1), (5, 2), "Named HR contact; answer offer questions in one business day"),
+    ("Vetting and pre-employment", 10, (22, 8), (35, 12), (150, 60), "Start vetting within 2 days; use reciprocity; schedule checks in parallel"),
+    ("Final offer", 2, (3, 1), (3, 1), (5, 2), "Trigger the final offer automatically on clearance"),
+    ("Entry on duty", 14, (15, 1), (18, 4), (30, 10), "Bi-weekly start dates; reserve academy seats from the forecast"),
+]
+
+
+# ---------------------------------------------------------------- data
+def load():
+    s = open(os.path.join(ROOT, "data", "dhs-data.js"), encoding="utf-8").read()
+    return json.loads(s[s.index("window.DHS=") + 11:].rstrip().rstrip(";"))
+
+
+def write_csv(name, header, rows):
+    d = os.path.join(ROOT, "data", "pbi")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, name + ".csv"), "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+    return len(rows)
+
+
+def export(d):
+    by_code = {c["code"]: (i, c) for i, c in enumerate(d["comps"])}
+    comp_id = {}
+    rows = []
+    for order, (cid, code, name, target, trk, fo) in enumerate(CFG):
+        i, c = by_code[code]
+        comp_id[i] = order
+        rows.append([order, name, c["e25"], c["e26"], c["e26"] if target is None else target, trk, fo, c["tot"], c["drp"]])
+    write_csv("component", ["ComponentId", "Component", "PriorYear", "Start", "Target", "TrackId", "Dropout", "Separations", "DeferredResignations"], rows)
+    w, r = d["width"], d["rows"]
+    fact = [[comp_id[r[i]], *r[i + 1:i + w]] for i in range(0, len(r), w) if r[i] in comp_id]
+    n = write_csv("separations", ["ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count"], fact)
+    for name, col, vals in (("occupation", "Occupation", d["occ"]), ("month", "Month", d["months"]), ("type", "Separation type", d["types"]),
+                            ("tenure", "Tenure", d["bands"]), ("age", "Age", d["ages"]), ("state", "State", d["states"])):
+        write_csv(name, [name.capitalize() + "Id", col], list(enumerate(vals)))
+    write_csv("scenario", ["Scenario", "ScenarioOrder", "AttritionMultiplier", "DropoutFactor", "PlanTimeline"], SCENARIOS)
+    write_csv("track", ["TrackId", "Track"], list(enumerate(TRACKS)))
+    write_csv("stage", ["StageId", "Stage", "TrackId", "OpmTarget", "TodayDays", "DaysSaved", "Action"],
+              [[i + 1, s[0], t, s[1], s[2 + t][0], s[2 + t][1], s[5]] for i, s in enumerate(STAGES) for t in range(3)])
+    print(f"data/pbi: {n:,} fact rows, {sum(x[-1] for x in fact):,} separations")
+
+
+# ---------------------------------------------------------------- semantic model
+def table(name, file, cols, measures=None, hidden=False):
+    """cols: (name, source column, type, options)"""
+    mtype = {"int64": "Int64.Type", "double": "type number", "string": "type text"}
+    types = ", ".join('{"%s", %s}' % (c[1], mtype[c[2]]) for c in cols)
+    columns = []
+    for c in cols:
+        o = {"name": c[0], "dataType": c[2], "sourceColumn": c[1], "summarizeBy": "none"}
+        o.update(c[3] if len(c) > 3 else {})
+        columns.append(o)
+    t = {"name": name, "columns": columns, "partitions": [{"name": name, "mode": "import", "source": {"type": "m", "expression": [
+        "let",
+        '    Source = Csv.Document(Web.Contents(BaseUrl & "%s.csv"), [Delimiter=",", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),' % file,
+        "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+        "    Typed = Table.TransformColumnTypes(Headers, {%s})" % types,
+        "in",
+        "    Typed"]}}]}
+    if hidden:
+        t["isHidden"] = True
+    if measures:
+        t["measures"] = measures
+    return t
+
+
+H = {"isHidden": True}
+ROW_SEPS = "ROUND ( ( Component[Start] + Component[Target] ) / 2 * DIVIDE ( Component[FY2026 separations], ( Component[Start] + Component[Prior year] ) / 2 ) * [Attrition multiplier], 0 )"
+ROW_DAYS = ("CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * SUM ( 'Hiring stage'[Days saved] ), "
+            "ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t )")
+
+
+def m(name, expr, fmt="#,0", folder="Hiring requirement", desc=None):
+    o = {"name": name, "expression": expr, "formatString": fmt, "displayFolder": folder}
+    if desc:
+        o["description"] = desc
+    return o
+
+
+MEASURES = [
+    m("Attrition multiplier", 'SELECTEDVALUE ( Scenario[Attrition multiplier], 0.85 )', "0.00", "Scenario", "Plan scenario applies when no single scenario is selected."),
+    m("Dropout factor", 'SELECTEDVALUE ( Scenario[Dropout factor], 0.8 )', "0.00", "Scenario"),
+    m("Plan timeline", 'SELECTEDVALUE ( Scenario[Plan timeline], 1 )', "0", "Scenario"),
+    m("Scenario label", '"Scenario: " & SELECTEDVALUE ( Scenario[Scenario], "Plan" )', None, "Scenario"),
+    m("On-board Sep 2026", "SUM ( Component[Start] )"),
+    m("Target Sep 2027", "SUM ( Component[Target] )"),
+    m("Net growth", "[Target Sep 2027] - [On-board Sep 2026]", "#,0;(#,0);0"),
+    m("Expected separations", f"SUMX ( Component, {ROW_SEPS} )", desc="Average of start and target headcount, times the FY2026 attrition rate, times the scenario multiplier."),
+    m("Required entries on duty", "SUMX ( Component, MAX ( 0, Component[Target] - Component[Start] + [Expected separations] ) )",
+      desc="Target minus start, plus expected separations, never below zero, by component."),
+    m("Tentative offers", "SUMX ( Component, ROUNDUP ( DIVIDE ( [Required entries on duty], 1 - Component[Dropout] * [Dropout factor] ), 0 ) )"),
+    m("Hires per month", "DIVIDE ( [Required entries on duty], 12 )"),
+    m("Time-to-hire (days)",
+      "VAR hires = [Required entries on duty]\n"
+      f"VAR weighted = SUMX ( Component, VAR t = Component[TrackId] RETURN [Required entries on duty] * {ROW_DAYS} )\n"
+      f"VAR plain = AVERAGEX ( Component, VAR t = Component[TrackId] RETURN {ROW_DAYS} )\n"
+      "RETURN IF ( hires > 0, DIVIDE ( weighted, hires ), plain )", "0", "Time to hire",
+      "Each component's hiring-track days, weighted by its required entries on duty."),
+    m("Days over 80-day standard", "[Time-to-hire (days)] - 80", "0;(0);0", "Time to hire"),
+    m("Days today", "SUM ( 'Hiring stage'[Today days] )", "0", "Time to hire"),
+    m("Days under plan", "SUM ( 'Hiring stage'[Today days] ) - SUM ( 'Hiring stage'[Days saved] )", "0", "Time to hire"),
+    m("OPM target days", "SUM ( 'Hiring stage'[OPM target] )", "0", "Time to hire"),
+    m("Days saved", "SUM ( 'Hiring stage'[Days saved] )", "0", "Time to hire"),
+    m("Separations", "SUM ( Separations[Count] )", "#,0", "Attrition"),
+    m("Average on-board", "SUMX ( Component, ( Component[Start] + Component[Prior year] ) / 2 )", "#,0", "Attrition"),
+    m("Attrition rate", "DIVIDE ( [Separations], [Average on-board] )", "0.0%", "Attrition",
+      "Separations in the current filter as a share of the component's average on-board headcount."),
+    m("Separations under one year", "CALCULATE ( [Separations], Tenure[TenureId] = 0 )", "#,0", "Attrition"),
+    m("Share under one year", "DIVIDE ( [Separations under one year], [Separations] )", "0%", "Attrition"),
+    m("Quits", "CALCULATE ( [Separations], 'Separation type'[TypeId] = 0 )", "#,0", "Attrition"),
+    m("Quit share", "DIVIDE ( [Quits], [Separations] )", "0%", "Attrition"),
+]
+for x in MEASURES:
+    if x["formatString"] is None:
+        del x["formatString"]
+
+
+def model():
+    tables = [
+        table("Component", "component", [("ComponentId", "ComponentId", "int64", H), ("Component", "Component", "string", {"sortByColumn": "ComponentId"}),
+              ("Prior year", "PriorYear", "int64", H), ("Start", "Start", "int64", H), ("Target", "Target", "int64", H), ("TrackId", "TrackId", "int64", H),
+              ("Dropout", "Dropout", "double", H), ("FY2026 separations", "Separations", "int64", H), ("Deferred resignations", "DeferredResignations", "int64", H)]),
+        table("Separations", "separations", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count")],
+              measures=MEASURES),
+        table("Occupation", "occupation", [("OccupationId", "OccupationId", "int64", H), ("Occupation", "Occupation", "string")]),
+        table("Month", "month", [("MonthId", "MonthId", "int64", H), ("Month", "Month", "string", {"sortByColumn": "MonthId"})]),
+        table("Separation type", "type", [("TypeId", "TypeId", "int64", H), ("Separation type", "Separation type", "string", {"sortByColumn": "TypeId"})]),
+        table("Tenure", "tenure", [("TenureId", "TenureId", "int64", H), ("Tenure", "Tenure", "string", {"sortByColumn": "TenureId"})]),
+        table("Age", "age", [("AgeId", "AgeId", "int64", H), ("Age", "Age", "string", {"sortByColumn": "AgeId"})]),
+        table("State", "state", [("StateId", "StateId", "int64", H), ("State", "State", "string")]),
+        table("Scenario", "scenario", [("Scenario", "Scenario", "string", {"sortByColumn": "ScenarioOrder"}), ("ScenarioOrder", "ScenarioOrder", "int64", H),
+              ("Attrition multiplier", "AttritionMultiplier", "double", H), ("Dropout factor", "DropoutFactor", "double", H), ("Plan timeline", "PlanTimeline", "int64", H)]),
+        table("Track", "track", [("TrackId", "TrackId", "int64", H), ("Track", "Track", "string", {"sortByColumn": "TrackId"})]),
+        table("Hiring stage", "stage", [("StageId", "StageId", "int64", H), ("Stage", "Stage", "string", {"sortByColumn": "StageId"}), ("TrackId", "TrackId", "int64", H),
+              ("OPM target", "OpmTarget", "int64", H), ("Today days", "TodayDays", "int64", H), ("Days saved", "DaysSaved", "int64", H), ("Action", "Action", "string")]),
+    ]
+    rel = lambda ft, fc, tt, tc: {"name": str(uuid.uuid5(uuid.NAMESPACE_URL, ft + fc + tt)), "fromTable": ft, "fromColumn": fc, "toTable": tt, "toColumn": tc}
+    rels = [rel("Separations", "ComponentId", "Component", "ComponentId"), rel("Separations", "OccupationId", "Occupation", "OccupationId"),
+            rel("Separations", "MonthId", "Month", "MonthId"), rel("Separations", "TypeId", "Separation type", "TypeId"),
+            rel("Separations", "TenureId", "Tenure", "TenureId"), rel("Separations", "AgeId", "Age", "AgeId"),
+            rel("Separations", "StateId", "State", "StateId"), rel("Component", "TrackId", "Track", "TrackId"),
+            rel("Hiring stage", "TrackId", "Track", "TrackId")]
+    return {"name": NAME, "compatibilityLevel": 1567, "model": {
+        "culture": "en-US", "sourceQueryCulture": "en-US", "defaultPowerBIDataSourceVersion": "powerBI_V3",
+        "dataAccessOptions": {"legacyRedirects": True, "returnErrorValuesAsNull": True},
+        "tables": tables, "relationships": rels,
+        "expressions": [{"name": "BaseUrl", "kind": "m", "expression":
+                         '"%s" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]' % BASE_URL}],
+        "annotations": [{"name": "__PBI_TimeIntelligenceEnabled", "value": "0"}]}}
+
+
+# ---------------------------------------------------------------- report
+MEASURE_TABLE = "Separations"
+_n = [0]
+
+
+def lit(v):
+    if isinstance(v, bool):
+        return {"expr": {"Literal": {"Value": "true" if v else "false"}}}
+    if isinstance(v, (int, float)):
+        return {"expr": {"Literal": {"Value": f"{v}D"}}}
+    return {"expr": {"Literal": {"Value": "'" + v.replace("'", "''") + "'"}}}
+
+
+def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, single_extra=None):
+    """roles: {role: [(entity, property, 'c'|'m')]}; sort: (entity, property, kind, direction 1 asc / 2 desc)"""
+    _n[0] += 1
+    name = f"v{_n[0]:03d}{uuid.uuid4().hex[:12]}"
+    sv = {"visualType": vtype}
+    if roles:
+        alias, frm, select, proj = {}, [], [], {}
+
+        def ref(e, p, k):
+            if e not in alias:
+                alias[e] = "t%d" % len(alias)
+                frm.append({"Name": alias[e], "Entity": e, "Type": 0})
+            return {("Measure" if k == "m" else "Column"): {"Expression": {"SourceRef": {"Source": alias[e]}}, "Property": p}}
+
+        seen = set()
+        for role, fields in roles.items():
+            for e, p, k in fields:
+                q = f"{e}.{p}"
+                proj.setdefault(role, []).append({"queryRef": q})
+                if q not in seen:
+                    seen.add(q)
+                    select.append({**ref(e, p, k), "Name": q})
+        pq = {"Version": 2, "From": frm, "Select": select}
+        if sort:
+            pq["OrderBy"] = [{"Direction": sort[3], "Expression": ref(*sort[:3])}]
+        sv["projections"] = proj
+        sv["prototypeQuery"] = pq
+    if objects:
+        sv["objects"] = objects
+    vc = {"background": [{"properties": {"show": lit(True)}}]}
+    if title:
+        vc["title"] = [{"properties": {"show": lit(True), "text": lit(title), "fontSize": lit(11), "fontColor": {"solid": {"color": lit("#191919")}}}}]
+    else:
+        vc["title"] = [{"properties": {"show": lit(False)}}]
+    if vtype == "textbox":
+        vc = {"background": [{"properties": {"show": lit(False)}}], "title": [{"properties": {"show": lit(False)}}]}
+    sv["vcObjects"] = vc
+    if single_extra:
+        sv.update(single_extra)
+    pos = {"x": x, "y": y, "z": _n[0] * 100, "width": w, "height": h}
+    cfg = {"name": name, "layouts": [{"id": 0, "position": pos}], "singleVisual": sv}
+    return {"x": x, "y": y, "z": _n[0] * 100, "width": w, "height": h, "config": json.dumps(cfg), "filters": "[]"}
+
+
+def text(x, y, w, h, runs):
+    """runs: list of paragraphs, each a list of (text, size, bold, color)"""
+    paras = [{"textRuns": [{"value": t, "textStyle": {"fontSize": f"{s}pt", "fontWeight": "bold" if b else "normal", "color": c, "fontFamily": "Segoe UI"}}
+                           for t, s, b, c in p]} for p in runs]
+    return visual("textbox", x, y, w, h, objects={"general": [{"properties": {"paragraphs": paras}}]})
+
+
+def M(p):
+    return (MEASURE_TABLE, p, "m")
+
+
+def C(e, p):
+    return (e, p, "c")
+
+
+def slicer(x, y, w, h, entity, prop, title, select=None, single=False, dropdown=False):
+    obj = {"data": [{"properties": {"mode": lit("Dropdown" if dropdown else "Basic")}}],
+           "header": [{"properties": {"show": lit(False)}}],
+           "selection": [{"properties": {"singleSelect": lit(single)}}]}
+    if not dropdown:
+        obj["general"] = [{"properties": {"orientation": {"expr": {"Literal": {"Value": "1D"}}}}}]
+    if select:
+        flt = {"Version": 2, "From": [{"Name": "s", "Entity": entity, "Type": 0}], "Where": [{"Condition": {"In": {
+            "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "s"}}, "Property": prop}}],
+            "Values": [[{"Literal": {"Value": "'%s'" % select}}]]}}}]}
+        obj.setdefault("general", [{"properties": {}}])[0]["properties"]["filter"] = {"filter": flt}
+    return visual("slicer", x, y, w, h, {"Values": [C(entity, prop)]}, title=title, objects=obj)
+
+
+def card(x, y, w, h, measure, title):
+    return visual("card", x, y, w, h, {"Values": [M(measure)]}, title=title,
+                  objects={"categoryLabels": [{"properties": {"show": lit(False)}}],
+                           "labels": [{"properties": {"fontSize": lit(26), "labelDisplayUnits": lit(1)}}]})
+
+
+INK, MUTED = "#191919", "#666666"
+FOOT = "Bryce Jacobs-Shannon. Independent analysis of public OPM and CRS data; not an official DHS product. Stage days, dropout rates and retention effects are illustrative assumptions."
+
+
+def header(title, sub, w=900):
+    return [text(24, 12, w, 70, [[(title, 20, True, INK)], [(sub, 10, False, MUTED)]]),
+            text(24, 690, 1232, 26, [[(FOOT, 8, False, MUTED)]])]
+
+
+def pages():
+    labels_on = {"labels": [{"properties": {"show": lit(True), "labelDisplayUnits": lit(1)}}]}
+    wrap = {"values": [{"properties": {"wordWrap": lit(True)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}]}
+    overview = header("DHS hiring requirement, FY2027", "Hires each component needs by September 30, 2027, from September 2026 on-board. Pick a scenario; select a bar to filter the page.") + [
+        slicer(940, 14, 316, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+        card(24, 92, 296, 104, "Required entries on duty", "Hires needed (entries on duty)"),
+        card(336, 92, 296, 104, "Expected separations", "Expected separations"),
+        card(648, 92, 296, 104, "Tentative offers", "Tentative offers to make"),
+        card(960, 92, 296, 104, "Time-to-hire (days)", "Time-to-hire, weighted (days)"),
+        visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
+               title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
+        visual("tableEx", 536, 208, 720, 474, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
+               M("Required entries on duty"), M("Tentative offers"), M("Time-to-hire (days)")]},
+               title="Requirement by component", objects=wrap),
+    ]
+    attr = header("Attrition drill-down, FY2026", "DHS separations from OPM's record-level files, October 2025 to September 2026. Select any bar to filter the others; Ctrl+click to add.") + [
+        slicer(940, 14, 316, 62, "Component", "Component", "Component", dropdown=True),
+        card(24, 92, 296, 96, "Separations", "Separations"),
+        card(336, 92, 296, 96, "Attrition rate", "Attrition rate"),
+        card(648, 92, 296, 96, "Share under one year", "Share with under one year of service"),
+        card(960, 92, 296, 96, "Quit share", "Share who quit"),
+        visual("clusteredBarChart", 24, 200, 400, 482, {"Category": [C("Occupation", "Occupation")], "Y": [M("Separations")]},
+               title="By occupational series", sort=(MEASURE_TABLE, "Separations", "m", 2),
+               objects={"categoryAxis": [{"properties": {"maxMarginFactor": lit(50)}}]}),
+        visual("clusteredColumnChart", 436, 200, 404, 235, {"Category": [C("Tenure", "Tenure")], "Y": [M("Separations")]},
+               title="By length of service", sort=("Tenure", "Tenure", "c", 1), objects=labels_on),
+        visual("clusteredBarChart", 852, 200, 404, 235, {"Category": [C("Separation type", "Separation type")], "Y": [M("Separations")]},
+               title="By reason", sort=(MEASURE_TABLE, "Separations", "m", 2), objects=labels_on),
+        visual("clusteredColumnChart", 436, 447, 404, 235, {"Category": [C("Month", "Month")], "Y": [M("Separations")]},
+               title="By month processed", sort=("Month", "Month", "c", 1)),
+        visual("clusteredBarChart", 852, 447, 404, 235, {"Category": [C("Component", "Component")], "Y": [M("Attrition rate")]},
+               title="Attrition rate by component", sort=(MEASURE_TABLE, "Attrition rate", "m", 2), objects=labels_on),
+    ]
+    tth = header("Time-to-hire against the 80-day standard", "Calendar days by stage, today and under the plan, against OPM's targets. Stage days are assumed.", 670) + [
+        slicer(700, 14, 556, 62, "Track", "Track", "Hiring track", select="Standard GS", single=True),
+        card(24, 92, 296, 96, "Days today", "Days today"),
+        card(336, 92, 296, 96, "Days under plan", "Days under the plan"),
+        card(648, 92, 296, 96, "OPM target days", "OPM standard (days)"),
+        card(960, 92, 296, 96, "Days saved", "Days saved by the plan"),
+        visual("clusteredBarChart", 24, 200, 560, 482, {"Category": [C("Hiring stage", "Stage")], "Y": [M("Days today"), M("Days under plan"), M("OPM target days")]},
+               title="Days by stage", sort=("Hiring stage", "Stage", "c", 1),
+               objects={"categoryAxis": [{"properties": {"maxMarginFactor": lit(40)}}]}),
+        visual("tableEx", 596, 200, 660, 482, {"Values": [C("Hiring stage", "Stage"), M("Days today"), M("Days under plan"), M("OPM target days"), C("Hiring stage", "Action")]},
+               title="What changes at each stage", objects={**wrap, "columnWidth": [
+                   {"properties": {"value": lit(150)}, "selector": {"metadata": "Hiring stage.Stage"}},
+                   {"properties": {"value": lit(280)}, "selector": {"metadata": "Hiring stage.Action"}}]}),
+    ]
+    out = []
+    for i, (title, vs) in enumerate((("Overview", overview), ("Attrition drill-down", attr), ("Time to hire", tth))):
+        out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
+                    "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#f3f2f1")}}, "transparency": lit(0)}}]}}),
+                    "filters": "[]", "visualContainers": vs})
+    return out
+
+
+THEME = {
+    "name": "DHS Workforce Planning",
+    "dataColors": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#7a5cd6", "#4a4a4a", "#9c9c9c"],
+    "background": "#ffffff", "foreground": "#191919", "tableAccent": "#257de0",
+    "textClasses": {"label": {"fontFace": "Segoe UI", "color": "#444444"}, "callout": {"fontFace": "Segoe UI Semibold", "color": "#191919"},
+                    "title": {"fontFace": "Segoe UI Semibold", "color": "#191919"}},
+}
+
+
+def write(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        if isinstance(obj, str):
+            f.write(obj)
+        else:
+            json.dump(obj, f, indent=2)
+
+
+def platform(kind):
+    return {"$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+            "metadata": {"type": kind, "displayName": NAME}, "config": {"version": "2.0", "logicalId": str(uuid.uuid5(uuid.NAMESPACE_URL, NAME + kind))}}
+
+
+def project():
+    p = os.path.join(ROOT, "powerbi")
+    sm, rp = os.path.join(p, NAME + ".SemanticModel"), os.path.join(p, NAME + ".Report")
+    write(os.path.join(p, NAME + ".pbip"), {"version": "1.0", "artifacts": [{"report": {"path": NAME + ".Report"}}], "settings": {"enableAutoRecovery": True}})
+    write(os.path.join(p, ".gitignore"), "**/.pbi/localSettings.json\n**/.pbi/cache.abf\n")
+    write(os.path.join(sm, "definition.pbism"), {"version": "1.0", "settings": {}})
+    write(os.path.join(sm, ".platform"), platform("SemanticModel"))
+    write(os.path.join(sm, "model.bim"), model())
+    write(os.path.join(rp, "definition.pbir"), {"version": "1.0", "datasetReference": {"byPath": {"path": "../" + NAME + ".SemanticModel"}}})
+    write(os.path.join(rp, ".platform"), platform("Report"))
+    write(os.path.join(rp, "StaticResources", "RegisteredResources", "theme.json"), THEME)
+    cfg = {"version": "5.43", "activeSectionIndex": 0,
+           "themeCollection": {"customTheme": {"name": "theme.json", "version": "5.43", "type": 1}},
+           "settings": {"useStylableVisualContainerHeader": True, "exportDataMode": 1, "useNewFilterPaneExperience": True}}
+    write(os.path.join(rp, "report.json"), {
+        "config": json.dumps(cfg), "layoutOptimization": 0,
+        "resourcePackages": [{"resourcePackage": {"name": "RegisteredResources", "type": 1, "disabled": False,
+                              "items": [{"name": "theme.json", "path": "theme.json", "type": 202}]}}],
+        "sections": pages()})
+    print("powerbi/%s.pbip written" % NAME)
+
+
+if __name__ == "__main__":
+    export(load())
+    project()
