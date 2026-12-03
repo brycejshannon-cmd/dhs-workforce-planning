@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DHS Workforce Hiring Report</title>
+<style>
+/* Layout idea: a BI report canvas. Dark title bar, one slicer row, a 12-column grid of white visuals, report-page tabs pinned at the bottom. */
+:root{
+  color-scheme:light;
+  --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:rgba(11,11,11,.10); --bar:#1f2a44; --bar-ink:#ffffff; --accent:#257de0; --wash:rgba(37,125,224,.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --good:#006c10; --critical:#dc3c3d; --chip:#efefef;
+  --font:"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --good:#53c556; --critical:#eb6263; --chip:#303030;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+  --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --good:#53c556; --critical:#eb6263; --chip:#303030;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--plane);color:var(--ink);font:14px/1.45 var(--font);padding-bottom:56px}
+header{background:var(--bar);color:var(--bar-ink);padding:14px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+header h1{font-size:19px;font-weight:600;margin:0;text-wrap:balance}
+header p{margin:0;opacity:.8;font-size:13px}
+.slicers{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+.slicer{display:flex;flex-direction:column;gap:4px}
+.slicer>span,.slicer>label{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)}
+.seg{display:inline-flex;border:1px solid var(--axis);border-radius:4px;overflow:hidden}
+.seg button{font:inherit;border:0;background:var(--surface);color:var(--ink);padding:6px 12px;cursor:pointer;border-right:1px solid var(--axis)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff;font-weight:600}
+select{font:inherit;padding:6px 8px;border:1px solid var(--axis);border-radius:4px;background:var(--surface);color:var(--ink)}
+.slicer>label.check{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.sel{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}
+.sel button{font:inherit;border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:4px;padding:5px 10px;cursor:pointer}
+.sel button[hidden]{display:none}
+button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{padding:16px 20px;max-width:1500px;margin:0 auto}
+.page{display:none;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+.page.on{display:grid}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px 16px;min-width:0}
+.card h2{font-size:14px;font-weight:600;margin:0 0 2px}
+.card .sub{color:var(--ink2);font-size:12px;margin:0 0 10px}
+.c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.kpi .lab{font-size:12px;color:var(--ink2)}
+.kpi .val{font-size:30px;font-weight:600;line-height:1.15;margin:2px 0}
+.kpi .note{font-size:12px;color:var(--ink2)}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--ink2);margin-left:6px;font-weight:400;vertical-align:1px;white-space:nowrap}
+.chip.assumed{border:1px dashed var(--axis);background:transparent}
+.flag{font-weight:600}.flag.bad{color:var(--critical)}.flag.ok{color:var(--good)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--ink2);margin:0 0 8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.legend i.line{height:2px;width:16px;vertical-align:4px;border-radius:0}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:12px var(--font);fill:var(--ink2)}
+svg text.v{fill:var(--ink);font-variant-numeric:tabular-nums}
+svg text.n{fill:var(--ink)}
+.hit{fill:transparent;cursor:pointer}
+.hit:hover{fill:var(--wash)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:12px;white-space:nowrap}
+th:first-child,td:first-child,td.t,th.t{text-align:left}
+tr.tot td{font-weight:600;border-top:1px solid var(--axis)}
+tr.dim td{opacity:.4}
+#tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:4px;padding:8px 10px;font-size:12px;max-width:260px;z-index:9;display:none}
+#tip b{display:block;margin-bottom:2px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:2px;padding:0 12px;overflow-x:auto;z-index:5}
+nav a{padding:12px 16px;color:var(--ink2);text-decoration:none;white-space:nowrap;border-top:3px solid transparent;font-size:13px}
+nav a.on{color:var(--ink);font-weight:600;border-top-color:var(--accent);background:var(--plane)}
+footer{padding:4px 20px 20px;max-width:1500px;margin:0 auto;color:var(--ink2);font-size:12px}
+footer a{color:var(--accent)}
+header a{color:var(--bar-ink);opacity:.85;font-size:13px}
+td a.dl{color:var(--accent);text-decoration:none;font-weight:600}td a.dl:hover{text-decoration:underline}
+.fbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end}
+.fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:200px;font-size:13px;color:var(--ink2)}
+.fchips button{font:inherit;font-size:12px;border:1px solid var(--accent);background:var(--wash);color:var(--ink);border-radius:12px;padding:3px 10px;cursor:pointer}
+@media (max-width:1000px){.c2,.c3{grid-column:span 6}.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+@media (max-width:520px){.c2,.c3{grid-column:span 12}.sel{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DHS Workforce Hiring Report</h1>
+  <p>Hiring requirement, attrition and time-to-hire by component. Independent analysis of public data; not an official DHS product.</p>
+  <p style="margin-left:auto">Prepared by Bryce Jacobs-Shannon &nbsp;|&nbsp; <a href="index.html">Project home</a></p>
+</header>
+
+<div class="slicers">
+  <div class="slicer"><span id="l-scn">Scenario</span>
+    <div class="seg" role="group" aria-labelledby="l-scn" id="scn">
+      <button type="button" data-v="Baseline">Baseline</button><button type="button" data-v="Plan">Plan</button><button type="button" data-v="Stress">Stress</button>
+    </div></div>
+  <div class="slicer"><label for="tgt">Target date</label>
+    <select id="tgt"><option value="12">Sep 30, 2027</option><option value="18">Mar 31, 2028</option><option value="24">Sep 30, 2028</option></select></div>
+  <div class="slicer"><span>Attrition basis</span>
+    <label class="check" for="drp"><input type="checkbox" id="drp"> Exclude deferred resignations</label></div>
+  <div class="sel"><span id="selText">All components</span><button type="button" id="clear" hidden>Clear selection</button></div>
+</div>
+
+<main>
+  <section class="page" id="p-overview">
+    <div class="card kpi c2"><div class="lab" id="k-start-l">On board</div><div class="val" id="k-start"></div><div class="note">Civilian employees<span class="chip">OPM</span></div></div>
+    <div class="card kpi c2"><div class="lab">Target end-strength</div><div class="val" id="k-target"></div><div class="note" id="k-target-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Expected separations</div><div class="val" id="k-seps"></div><div class="note" id="k-seps-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Required entries on duty</div><div class="val" id="k-eod"></div><div class="note" id="k-eod-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Tentative offers needed</div><div class="val" id="k-off"></div><div class="note">After pre-start dropout<span class="chip assumed">assumed</span></div></div>
+    <div class="card kpi c2"><div class="lab">Time-to-hire, weighted</div><div class="val" id="k-tth"></div><div class="note" id="k-tth-n"></div></div>
+
+    <div class="card c6"><h2>Required entries on duty by component</h2><p class="sub">Growth to target plus replacement of expected separations. Select a bar to filter the report.</p><div id="ch-eod"></div></div>
+    <div class="card c6"><h2 id="tj-title">On-board headcount: planned hiring vs. no hiring</h2><p class="sub">Quarterly, selected components. Hiring is spread evenly to the target date.</p>
+      <div class="legend"><span><i class="line" style="background:var(--s1)"></i>With planned hiring</span><span><i class="line" style="background:var(--s2)"></i>No hiring</span><span><i class="line" style="background:var(--axis)"></i>Target</span></div>
+      <div id="ch-traj"></div></div>
+    <div class="card c12"><h2>Component detail</h2><p class="sub">All figures respond to the scenario, target date and attrition basis above. Select a component name to drill into its separations.</p><div class="tw" id="tb-main"></div></div>
+  </section>
+
+  <section class="page" id="p-attrition">
+    <div class="card kpi c3"><div class="lab">FY2026 attrition rate</div><div class="val" id="a-rate"></div><div class="note">Separations / average on-board<span class="chip">OPM</span></div></div>
+    <div class="card kpi c3"><div class="lab">Separations, FY2026</div><div class="val" id="a-seps"></div><div class="note" id="a-seps-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Share who quit</div><div class="val" id="a-quit"></div><div class="note">Resignations, not retirements<span class="chip">OPM</span></div></div>
+    <div class="card kpi c3"><div class="lab">Left within 2 years of service</div><div class="val" id="a-early"></div><div class="note">Share of all separations<span class="chip">OPM</span></div></div>
+
+    <div class="card c6"><h2>Attrition rate by component, FY2026</h2><p class="sub">Oct 2025 to Sep 2026 separations over average on-board. The line marks the DHS rate.<span class="chip">OPM</span></p><div id="ch-rate"></div></div>
+    <div class="card c6"><h2>Why people left</h2><p class="sub">Share of each component's FY2026 separations by type.<span class="chip">OPM</span></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Quit</span><span><i style="background:var(--s2)"></i>Retired</span><span><i style="background:var(--s3)"></i>Moved to another agency</span><span><i style="background:var(--s4)"></i>Terminated or appointment expired</span><span><i style="background:var(--s5)"></i>Other</span></div>
+      <div id="ch-type"></div></div>
+    <div class="card c6"><h2>Leavers with under 2 years of service</h2><p class="sub">Share of each component's FY2026 separations. High values point to losing new hires.<span class="chip">OPM</span></p><div id="ch-early"></div></div>
+    <div class="card c6"><h2>Retention levers in the Plan scenario</h2><p class="sub">Together they cut separations 15%. Effects are my estimates to be tested by pilot.<span class="chip assumed">assumed</span></p><div class="tw">
+      <table><thead><tr><th>Lever</th><th class="t">Who it targets</th><th>Separations avoided</th></tr></thead><tbody>
+      <tr><td>First-two-years retention</td><td class="t">Surge cohorts at ICE, CBP and TSA</td><td>4%</td></tr>
+      <tr><td>Quit-risk analytics</td><td class="t">Mission-critical occupations</td><td>3%</td></tr>
+      <tr><td>Targeted pay flexibilities</td><td class="t">Occupations where pay drives exits</td><td>3%</td></tr>
+      <tr><td>Supervisor quality</td><td class="t">Lowest-scoring work units</td><td>2%</td></tr>
+      <tr><td>Internal mobility</td><td class="t">Staff leaving for other agencies</td><td>2%</td></tr>
+      <tr><td>Retirement planning</td><td class="t">Retirement-eligible key staff</td><td>1%</td></tr>
+      <tr class="tot"><td>Total</td><td class="t"></td><td>15%</td></tr></tbody></table></div></div>
+  </section>
+
+  <section class="page" id="p-time-to-hire">
+    <div class="card c12" style="display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center">
+      <div class="slicer"><span id="l-trk">Hiring track</span>
+        <div class="seg" role="group" aria-labelledby="l-trk" id="trk">
+          <button type="button" data-v="0">Standard GS</button><button type="button" data-v="1">High-volume frontline</button><button type="button" data-v="2">Law enforcement</button>
+        </div></div>
+      <div id="trk-note" style="color:var(--ink2);font-size:13px;flex:1;min-width:220px"></div>
+    </div>
+    <div class="card kpi c3"><div class="lab">OPM standard</div><div class="val">80 days</div><div class="note">66 to offer, 2 to accept, 14 to start<span class="chip">OPM</span></div></div>
+    <div class="card kpi c3"><div class="lab">Days today</div><div class="val" id="t-cur"></div><div class="note" id="t-cur-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Days after plan</div><div class="val" id="t-plan"></div><div class="note" id="t-plan-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Days saved</div><div class="val" id="t-saved"></div><div class="note" id="t-saved-n"></div></div>
+    <div class="card c7"><h2>Calendar days by hiring stage</h2><p class="sub">The tick on each row marks OPM's target for that stage.<span class="chip assumed">stage days assumed</span></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Today</span><span><i style="background:var(--s2)"></i>After plan</span><span><i class="line" style="background:var(--ink)"></i>OPM stage target</span></div>
+      <div id="ch-stage"></div></div>
+    <div class="card c5"><h2>Actions behind the savings</h2><p class="sub">Largest savings first.</p><div class="tw" id="tb-act"></div></div>
+  </section>
+  <section class="page" id="p-drill-down">
+    <div class="card c12 fbar">
+      <div class="slicer"><label for="d-comp">Component</label><select id="d-comp"></select></div>
+      <div class="fchips" id="d-chips"></div>
+    </div>
+    <div class="card kpi c3"><div class="lab">Separations in view</div><div class="val" id="d-n"></div><div class="note" id="d-n-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Attrition rate</div><div class="val" id="d-rate"></div><div class="note" id="d-rate-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Share who quit</div><div class="val" id="d-quit"></div><div class="note">Of separations in view<span class="chip">OPM</span></div></div>
+    <div class="card kpi c3"><div class="lab">Under 2 years of service</div><div class="val" id="d-early"></div><div class="note">Of separations in view<span class="chip">OPM</span></div></div>
+    <div class="card c8"><h2 id="d-m-t">Separations by month</h2><p class="sub">Month OPM processed the action. Select any bar on this page to filter the others.<span class="chip">OPM</span></p><div id="d-m"></div></div>
+    <div class="card c4"><h2>Reason for leaving</h2><p class="sub">Separation type.<span class="chip">OPM</span></p><div id="d-t"></div></div>
+    <div class="card c6"><h2>Occupations losing the most people</h2><p class="sub">Top 10 OPM occupational series by separations.<span class="chip">OPM</span></p><div id="d-o"></div></div>
+    <div class="card c6"><h2>Length of service at separation</h2><p class="sub">Hover for the attrition rate of each tenure band.<span class="chip">OPM</span></p><div id="d-b"></div></div>
+    <div class="card c6"><h2>Age at separation</h2><p class="sub">Age band.<span class="chip">OPM</span></p><div id="d-a"></div></div>
+    <div class="card c6"><h2>Duty-station state</h2><p class="sub" id="d-s-sub"></p><div id="d-s"></div></div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Sources.</strong> FY2027 funded positions: <a href="https://www.everycrsreport.com/reports/R48979.html">CRS R48979</a> (June 2026). September 2026 on-board and separations by component: <a href="https://data.opm.gov/explore-data/data/data-downloads">OPM Federal Workforce Data</a>, Oct 2025 to Sep 2026. 80-day standard: <a href="https://www.opm.gov/chcoc/latest-memos/guidance-on-time-to-hire-under-the-merit-hiring-plan.pdf">OPM time-to-hire guidance</a> (Sept 30, 2026).</p>
+  <p><strong>Assumed.</strong> Days per hiring stage, days saved, pre-start dropout rates and retention lever effects are illustrative and marked as assumed. The former CWMD office (137 staff, dismantled in FY2026) is left out. FY2026 included a deferred resignation program and two lapses in appropriations. Built in HTML and JavaScript in the style of a BI report. <a href="method.html">Method and limits</a>.</p>
+</footer>
+
+<nav id="tabs" aria-label="Report pages">
+  <a href="#overview">Hiring requirement</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a>
+</nav>
+<div id="tip" role="status"></div>
+
+<script src="data/dhs-data.js"></script>
+<script>
+// ---------- data ----------
+// OPM facts (on-board, separations by type) come from data/dhs-data.js, built by scripts/refresh_data.py.
+// Targets are FY2027 requested funded positions (CRS R48979); null = hold the latest on-board level. ICE = its March 2026 peak.
+const CFG = [
+ {id:'HQ',code:'HSAA',n:'DHS HQ',target:5744,trk:0,fo:.10},{id:'USCIS',code:'HSAB',n:'USCIS',target:25067,trk:0,fo:.10},
+ {id:'USCG',code:'HSAC',n:'Coast Guard (civ.)',target:10397,trk:0,fo:.10},{id:'USSS',code:'HSAD',n:'Secret Service',target:9239,trk:2,fo:.35},
+ {id:'OIG',code:'HSAE',n:'OIG',target:724,trk:0,fo:.10},{id:'ICE',code:'HSBB',n:'ICE',target:30102,trk:2,fo:.35},
+ {id:'TSA',code:'HSBC',n:'TSA',target:53199,trk:1,fo:.20},{id:'CBP',code:'HSBD',n:'CBP',target:69608,trk:2,fo:.35},
+ {id:'FLETC',code:'HSBE',n:'FLETC',target:null,trk:0,fo:.10},{id:'CISA',code:'HSCA',n:'CISA',target:2865,trk:0,fo:.10},
+ {id:'FEMA',code:'HSCB',n:'FEMA',target:null,trk:0,fo:.10},{id:'ST',code:'HSFA',n:'S&T',target:408,trk:0,fo:.10}
+];
+const C = CFG.map(c=>{const o=DHS.comps.find(x=>x.code===c.code);return {...o,...c,start:o.e26,target:c.target??o.e26,ci:DHS.comps.indexOf(o)};});
+const SCN = {Baseline:{m:1, plan:false, f:1}, Plan:{m:.85, plan:true, f:.8}, Stress:{m:1.2, plan:false, f:1.1}};
+const TRK = ['Standard GS','High-volume frontline','Law enforcement'];
+const TRKNOTE = ['Used by HQ, USCIS, FEMA, CISA, Coast Guard, OIG, FLETC and S&T.','Used by TSA for screening officers.','Used by CBP, ICE and Secret Service. Polygraph, medical, fitness and a full background investigation make 80 days unrealistic; OPM allows targets calibrated to the complexity of the hire.'];
+// stage: name, OPM target, [today, saved] per track, action
+const ST = [
+ ['Validate need',2,[4,2],[3,1],[4,2],'Pre-approve actions in the annual staffing plan'],
+ ['Job analysis and assessment',6,[10,4],[4,2],[6,2],'Keep standard position descriptions and assessments ready'],
+ ['Post announcement',2,[3,1],[2,0],[3,1],'Use announcement templates by occupation'],
+ ['Open period',10,[7,0],[14,4],[14,4],'Short open periods with applicant caps; shared certificates'],
+ ['Evaluate applicants',15,[16,3],[20,6],[35,10],'Skills assessment before the certificate; panels booked early'],
+ ['Issue certificate',1,[2,1],[2,1],[3,1],'Issue the certificate the day rating closes'],
+ ['Interview and select',15,[24,9],[10,3],[20,6],'Book interviews before posting; 15-day selection clock'],
+ ['Tentative offer',3,[4,1],[4,1],[5,2],'Named HR contact; answer offer questions in one business day'],
+ ['Vetting and pre-employment',10,[22,8],[35,12],[150,60],'Start vetting within 2 days; use reciprocity; schedule checks in parallel'],
+ ['Final offer',2,[3,1],[3,1],[5,2],'Trigger the final offer automatically on clearance'],
+ ['Entry on duty',14,[15,1],[18,4],[30,10],'Bi-weekly start dates; reserve academy seats from the forecast']
+];
+const tthCur = t => ST.reduce((a,s)=>a+s[2+t][0],0), tthPlan = t => ST.reduce((a,s)=>a+s[2+t][0]-s[2+t][1],0);
+
+// ---------- state ----------
+const S = {scn:'Plan', months:12, exDrp:false, sel:new Set(), trk:0};
+const $ = id => document.getElementById(id);
+const f0 = n => Math.round(n).toLocaleString('en-US');
+const pc = (x,d=1) => (x*100).toFixed(d)+'%';
+const rateOf = c => (c.tot-(S.exDrp?c.drp:0))/((c.e25+c.e26)/2);
+
+function model(){
+  const sc = SCN[S.scn], m = S.months;
+  return C.map(c=>{
+    const rate = rateOf(c)*sc.m;
+    const seps = Math.round((c.start+c.target)/2*rate*m/12);
+    const eod = Math.max(0, c.target-c.start+seps);
+    const fo = Math.min(.9, c.fo*sc.f);
+    const tth = sc.plan ? tthPlan(c.trk) : tthCur(c.trk);
+    return {...c, rate, seps, eod, offers:Math.ceil(eod/(1-fo)), tth};
+  });
+}
+const inSel = c => S.sel.size===0 || S.sel.has(c.id);
+
+// ---------- svg helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(tag, attrs, parent, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
+function svgIn(host,h){host.textContent='';const w=Math.max(280,host.getBoundingClientRect().width);const s=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'img'},host);return [s,w];}
+function barPath(x,y,w,h){const r=Math.min(4,w,h/2);return w<=0?'':`M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}H${x}z`;}
+const tip=$('tip');
+function showTip(ev,html){tip.innerHTML=html;tip.style.display='block';const r=tip.getBoundingClientRect();let x=ev.clientX+14,y=ev.clientY+14;if(x+r.width>innerWidth-8)x=ev.clientX-r.width-14;if(y+r.height>innerHeight-8)y=ev.clientY-r.height-14;tip.style.left=Math.max(8,x)+'px';tip.style.top=Math.max(8,y)+'px';}
+function hideTip(){tip.style.display='none';}
+function hover(node,html){node.addEventListener('mousemove',e=>showTip(e,html));node.addEventListener('mouseleave',hideTip);}
+function toggle(id){S.sel.has(id)?S.sel.delete(id):S.sel.add(id);render();}
+
+// horizontal bars; rows:[{id,label,value,tip}]
+function hbar(host, rows, o){
+  const rh=28, [s,w]=svgIn(host, rows.length*rh+22), lw=Math.min(o.lw||150,w*(o.lw?.5:.34)), x0=lw+8, x1=w-64, cut=Math.floor(lw/6.4);
+  const max=Math.max(o.max||0, ...rows.map(r=>r.value), o.ref?o.ref.value:0)||1, sx=v=>x0+(x1-x0)*v/max;
+  el('line',{x1:x0,x2:x0,y1:0,y2:rows.length*rh,stroke:'var(--axis)'},s);
+  rows.forEach((r,i)=>{
+    const y=i*rh, dim=o.isOn&&!o.isOn(r);
+    const g=el('g',{opacity:dim?.3:1},s);
+    el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},g,r.label.length>cut?r.label.slice(0,cut-1)+'\u2026':r.label);
+    el('path',{d:barPath(x0,y+6,sx(r.value)-x0,rh-12),fill:o.color||'var(--s1)'},g);
+    el('text',{x:sx(r.value)+6,y:y+rh/2+4,class:'v'},g,o.fmt(r.value));
+    const hit=el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s);
+    hover(hit,r.tip);
+    if(o.onPick){hit.setAttribute('tabindex','0');hit.setAttribute('role','button');hit.setAttribute('aria-label',r.label+', '+o.fmt(r.value)+'. Select to filter.');
+      hit.addEventListener('click',()=>o.onPick(r.id));hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();o.onPick(r.id);}});}
+  });
+  if(o.ref){const x=sx(o.ref.value);el('line',{x1:x,x2:x,y1:-2,y2:rows.length*rh+2,stroke:'var(--ink)','stroke-dasharray':'3 3'},s);
+    el('text',{x:x,y:rows.length*rh+16,'text-anchor':'middle',class:'n'},s,o.ref.label);}
+}
+
+function stacked(host, rows, keys, cols, names){
+  const rh=28,[s,w]=svgIn(host,rows.length*rh+22), lw=Math.min(150,w*.34), x0=lw+8, x1=w-8;
+  rows.forEach((r,i)=>{
+    const y=i*rh; let x=x0; el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r.n);
+    keys.forEach((k,j)=>{const share=r.tot?r[k]/r.tot:0, bw=(x1-x0)*share;
+      if(bw>0.5){const seg=el('rect',{x:x,y:y+6,width:Math.max(0,bw-2),height:rh-12,fill:cols[j]},s);
+        if(bw>34)el('text',{x:x+(bw-2)/2,y:y+rh/2+4,'text-anchor':'middle',style:'fill:'+(j===3?'#0b0b0b':'#fff')+';pointer-events:none'},s,pc(share,0));
+        hover(seg,`<b>${r.n}</b>${names[j]}: ${f0(r[k])} (${pc(share)})<br>All separations: ${f0(r.tot)}`);}
+      x+=bw;});
+  });
+  [0,.25,.5,.75,1].forEach(t=>el('text',{x:x0+(x1-x0)*t,y:rows.length*rh+16,'text-anchor':t===0?'start':t===1?'end':'middle'},s,pc(t,0)));
+}
+
+function lineChart(host, labels, series, target){
+  const h=250,[s,w]=svgIn(host,h), x0=56, x1=w-16, y0=12, y1=h-28;
+  const all=series.flatMap(d=>d.v).concat(target), lo=Math.min(...all), hi=Math.max(...all), pad=(hi-lo)*.12||1, mn=lo-pad, mx=hi+pad;
+  const sx=i=>x0+(x1-x0)*i/(labels.length-1), sy=v=>y1-(y1-y0)*(v-mn)/(mx-mn);
+  const step=Math.pow(10,Math.floor(Math.log10((mx-mn)/4))), nice=[1,2,5,10].map(k=>k*step).find(k=>(mx-mn)/k<=5);
+  for(let v=Math.ceil(mn/nice)*nice; v<=mx; v+=nice){el('line',{x1:x0,x2:x1,y1:sy(v),y2:sy(v),stroke:'var(--grid)'},s);el('text',{x:x0-8,y:sy(v)+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,v>=1000?(v/1000).toFixed(nice<1000?1:0)+'K':f0(v));}
+  const every=Math.ceil(labels.length/(w<520?4:7));
+  labels.forEach((l,i)=>{if(i%every===0||i===labels.length-1)el('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===labels.length-1?'end':'middle'},s,l);});
+  el('line',{x1:x0,x2:x1,y1:sy(target),y2:sy(target),stroke:'var(--axis)','stroke-width':2,'stroke-dasharray':'5 4'},s);
+  series.forEach(d=>{el('path',{d:d.v.map((v,i)=>(i?'L':'M')+sx(i)+','+sy(v)).join(''),fill:'none',stroke:d.c,'stroke-width':2,'stroke-linejoin':'round'},s);
+    const n=d.v.length-1;el('circle',{cx:sx(n),cy:sy(d.v[n]),r:4,fill:d.c,stroke:'var(--surface)','stroke-width':2},s);});
+  const cross=el('line',{y1:y0,y2:y1,stroke:'var(--axis)',visibility:'hidden'},s);
+  const dots=series.map(d=>el('circle',{r:4,fill:d.c,stroke:'var(--surface)','stroke-width':2,visibility:'hidden'},s));
+  const hit=el('rect',{x:x0,y:y0,width:x1-x0,height:y1-y0,fill:'transparent'},s);
+  hit.addEventListener('mousemove',e=>{const b=s.getBoundingClientRect(), px=(e.clientX-b.left)*w/b.width, i=Math.max(0,Math.min(labels.length-1,Math.round((px-x0)/(x1-x0)*(labels.length-1))));
+    cross.setAttribute('x1',sx(i));cross.setAttribute('x2',sx(i));cross.setAttribute('visibility','visible');
+    dots.forEach((c,j)=>{c.setAttribute('cx',sx(i));c.setAttribute('cy',sy(series[j].v[i]));c.setAttribute('visibility','visible');});
+    showTip(e,`<b>${labels[i]}</b>`+series.map(d=>`${d.name}: ${f0(d.v[i])}`).join('<br>')+`<br>Target: ${f0(target)}`);});
+  hit.addEventListener('mouseleave',()=>{hideTip();cross.setAttribute('visibility','hidden');dots.forEach(c=>c.setAttribute('visibility','hidden'));});
+}
+
+function stageChart(host,t){
+  const rh=40,[s,w]=svgIn(host,ST.length*rh+6), lw=Math.min(190,w*.4), x0=lw+8, x1=w-44;
+  const max=Math.max(...ST.map(r=>Math.max(r[2+t][0],r[1]))), sx=v=>x0+(x1-x0)*v/max;
+  el('line',{x1:x0,x2:x0,y1:0,y2:ST.length*rh,stroke:'var(--axis)'},s);
+  ST.forEach((r,i)=>{const y=i*rh,cur=r[2+t][0],pl=cur-r[2+t][1];
+    el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r[0]);
+    el('path',{d:barPath(x0,y+7,sx(cur)-x0,12),fill:'var(--s1)'},s);el('text',{x:sx(cur)+6,y:y+17,class:'v'},s,cur);
+    el('path',{d:barPath(x0,y+21,sx(pl)-x0,12),fill:'var(--s2)'},s);el('text',{x:sx(pl)+6,y:y+31,class:'v'},s,pl);
+    el('line',{x1:sx(r[1]),x2:sx(r[1]),y1:y+4,y2:y+36,stroke:'var(--ink)','stroke-width':2},s);
+    hover(el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s),`<b>${r[0]}</b>Today: ${cur} days<br>After plan: ${pl} days<br>OPM stage target: ${r[1]} days`);});
+}
+
+// ---------- render ----------
+function render(){
+  const M=model(), A=M.filter(inSel), sum=k=>A.reduce((a,c)=>a+c[k],0), m=S.months;
+  document.querySelectorAll('#scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.scn));
+  document.querySelectorAll('#trk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.trk));
+  $('selText').textContent=S.sel.size?A.map(c=>c.n).join(', '):'All components';$('clear').hidden=!S.sel.size;
+
+  // overview
+  const start=sum('start'),target=sum('target'),seps=sum('seps'),eod=sum('eod'),off=sum('offers');
+  const tth=eod?A.reduce((a,c)=>a+c.eod*c.tth,0)/eod:0;
+  $('k-start').textContent=f0(start);$('k-start-l').textContent='On board, '+DHS.end;$('k-target').textContent=f0(target);
+  $('k-target-n').innerHTML=(target>=start?'+':'')+f0(target-start)+' vs. today<span class="chip">CRS</span>';
+  $('k-seps').textContent=f0(seps);$('k-seps-n').innerHTML='Over '+m+' months, '+S.scn+' scenario<span class="chip">OPM rate</span>';
+  $('k-eod').textContent=f0(eod);$('k-eod-n').textContent=f0(eod/m)+' a month';
+  $('k-off').textContent=f0(off);$('k-tth').textContent=eod?Math.round(tth)+' days':'n/a';
+  $('k-tth-n').innerHTML=eod?(tth>80?`<span class="flag bad">&#9650; ${Math.round(tth-80)} days over</span> the 80-day standard`:`<span class="flag ok">&#10003; Meets</span> the 80-day standard`)+'<span class="chip assumed">assumed</span>':'No hires required';
+  hbar($('ch-eod'), [...M].sort((a,b)=>b.eod-a.eod).map(c=>({id:c.id,label:c.n,value:c.eod,
+    tip:`<b>${c.n}</b>Required entries on duty: ${f0(c.eod)}<br>Expected separations: ${f0(c.seps)}<br>Net change to target: ${f0(c.target-c.start)}<br>Attrition rate used: ${pc(c.rate)}`})), {fmt:f0,isOn:inSel,onPick:toggle});
+  const nq=m/3, labels=[], plan=[start], none=[start]; let hp=A.map(c=>c.start), hn=A.map(c=>c.start);
+  for(let q=0;q<=nq;q++){const d=new Date(DHS.fy,8+3*q,1);labels.push(d.toLocaleString('en-US',{month:'short'})+' '+String(d.getFullYear()).slice(2));}
+  for(let q=1;q<=nq;q++){hp=hp.map((h,i)=>h*(1-A[i].rate/4)+A[i].eod/nq);hn=hn.map((h,i)=>h*(1-A[i].rate/4));plan.push(hp.reduce((a,b)=>a+b,0));none.push(hn.reduce((a,b)=>a+b,0));}
+  $('tj-title').textContent='Without hiring, headcount falls to '+f0(none[nq])+' by '+labels[nq];
+  lineChart($('ch-traj'),labels,[{name:'With planned hiring',v:plan,c:'var(--s1)'},{name:'No hiring',v:none,c:'var(--s2)'}],target);
+  $('tb-main').innerHTML='<table><thead><tr><th>Component</th><th>On board</th><th>Target</th><th>Attrition rate</th><th>Separations</th><th>Entries on duty</th><th>Offers</th><th>Per month</th><th>Time-to-hire</th><th class="t">vs. 80 days</th></tr></thead><tbody>'+
+    M.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td><a class="dl" href="#drill-down" data-c="${c.ci}" title="Open drill-down">${c.n.replace('&','&amp;')}</a></td><td>${f0(c.start)}</td><td>${f0(c.target)}</td><td>${pc(c.rate)}</td><td>${f0(c.seps)}</td><td>${f0(c.eod)}</td><td>${f0(c.offers)}</td><td>${f0(c.eod/m)}</td><td>${c.tth} days</td><td class="t">${c.tth>80?`<span class="flag bad">&#9650; ${c.tth-80} over</span>`:'<span class="flag ok">&#10003; Meets</span>'}</td></tr>`).join('')+
+    `<tr class="tot"><td>${S.sel.size?'Selected':'DHS total'}</td><td>${f0(start)}</td><td>${f0(target)}</td><td>${pc(seps/((start+target)/2)/(m/12))}</td><td>${f0(seps)}</td><td>${f0(eod)}</td><td>${f0(off)}</td><td>${f0(eod/m)}</td><td>${eod?Math.round(tth)+' days':''}</td><td class="t"></td></tr></tbody></table>`;
+
+  // attrition (actuals; respond to selection and the deferred-resignation switch, not the scenario)
+  const aTot=A.reduce((a,c)=>a+c.tot-(S.exDrp?c.drp:0),0), aAvg=A.reduce((a,c)=>a+(c.e25+c.e26)/2,0), raw=A.reduce((a,c)=>a+c.tot,0);
+  const dhsRate=C.reduce((a,c)=>a+c.tot-(S.exDrp?c.drp:0),0)/C.reduce((a,c)=>a+(c.e25+c.e26)/2,0);
+  $('a-rate').textContent=pc(aTot/aAvg);$('a-seps').textContent=f0(aTot);
+  $('a-seps-n').innerHTML=(S.exDrp?'Deferred resignations excluded':f0(A.reduce((a,c)=>a+c.drp,0))+' were deferred resignations')+'<span class="chip">OPM</span>';
+  $('a-quit').textContent=pc(A.reduce((a,c)=>a+c.quit,0)/raw,0);$('a-early').textContent=pc(A.reduce((a,c)=>a+c.early,0)/raw,0);
+  const byRate=[...C].sort((a,b)=>rateOf(b)-rateOf(a));
+  hbar($('ch-rate'), byRate.map(c=>({id:c.id,label:c.n,value:rateOf(c),tip:`<b>${c.n}</b>Attrition rate: ${pc(rateOf(c))}<br>Separations: ${f0(c.tot-(S.exDrp?c.drp:0))}<br>Average on-board: ${f0((c.e25+c.e26)/2)}<br>Deferred resignations: ${f0(c.drp)}`})),
+    {fmt:v=>pc(v),isOn:inSel,onPick:toggle,ref:{value:dhsRate,label:'DHS '+pc(dhsRate)}});
+  stacked($('ch-type'), byRate, ['quit','ret','tr','term','oth'], ['var(--s1)','var(--s2)','var(--s3)','var(--s4)','var(--s5)'], ['Quit','Retired','Moved to another agency','Terminated or appointment expired','Other']);
+  hbar($('ch-early'), [...C].sort((a,b)=>b.early/b.tot-a.early/a.tot).map(c=>({id:c.id,label:c.n,value:c.early/c.tot,tip:`<b>${c.n}</b>${f0(c.early)} of ${f0(c.tot)} leavers had under 2 years of service`})), {fmt:v=>pc(v,0),isOn:inSel,onPick:toggle,max:.5});
+
+  // time to hire
+  const t=S.trk, cur=tthCur(t), pl=tthPlan(t);
+  $('trk-note').textContent=TRKNOTE[t];
+  $('t-cur').textContent=cur+' days';$('t-cur-n').innerHTML=`<span class="flag bad">&#9650; ${cur-80} days over</span> standard<span class="chip assumed">assumed</span>`;
+  $('t-plan').textContent=pl+' days';$('t-plan-n').innerHTML=(pl>80?`<span class="flag bad">&#9650; ${pl-80} days over</span> standard`:'<span class="flag ok">&#10003; Meets</span> the standard')+'<span class="chip assumed">assumed</span>';
+  $('t-saved').textContent=(cur-pl)+' days';
+  const top=[...ST].sort((a,b)=>b[2+t][1]-a[2+t][1]);
+  $('t-saved-n').textContent='Largest: '+top[0][0].toLowerCase()+' ('+top[0][2+t][1]+') and '+top[1][0].toLowerCase()+' ('+top[1][2+t][1]+')';
+  stageChart($('ch-stage'),t);
+  renderDrill();
+  $('tb-act').innerHTML='<table><thead><tr><th>Stage</th><th>Saved</th><th class="t">Action</th></tr></thead><tbody>'+top.filter(r=>r[2+t][1]>0).map(r=>`<tr><td>${r[0]}</td><td>${r[2+t][1]} days</td><td class="t">${r[5]}</td></tr>`).join('')+'</tbody></table>';
+}
+
+// ---------- drill-down (cross-filter over the OPM separations cube) ----------
+const DIM = {o:{i:1,l:DHS.occ,name:'Occupation'}, m:{i:2,l:DHS.months,name:'Month'}, t:{i:3,l:DHS.types,name:'Reason'}, b:{i:4,l:DHS.bands,name:'Service'}, a:{i:5,l:DHS.ages,name:'Age'}, si:{i:6,l:DHS.states,name:'State'}};
+const D = {comp:-1, f:{}};
+const sc=$('d-comp'); sc.innerHTML='<option value="-1">All DHS components</option>'+C.map(c=>`<option value="${c.ci}">${c.n.replace('&','&amp;')}</option>`).join('');
+sc.addEventListener('change',()=>{D.comp=+sc.value;render();});
+function pick(k,v){if(D.f[k]===v)delete D.f[k];else D.f[k]=v;render();}
+function scan(skip){ // totals by each dimension, honouring every filter except the dimension's own
+  const R=DHS.rows, W=DHS.width, out={}; for(const k in DIM)out[k]=new Array(DIM[k].l.length).fill(0);
+  let tot=0,quit=0,early=0; const keys=Object.keys(DIM), act=keys.filter(k=>D.f[k]!=null);
+  for(let p=0;p<R.length;p+=W){ if(D.comp>=0&&R[p]!==D.comp)continue; const n=R[p+W-1]; let miss=0,mk=null;
+    for(const k of act){ if(R[p+DIM[k].i]!==D.f[k]){miss++;mk=k;if(miss>1)break;} }
+    if(miss===0){tot+=n;if(R[p+3]===0)quit+=n;if(R[p+4]<=1)early+=n;for(const k of keys)out[k][R[p+DIM[k].i]]+=n;}
+    else if(miss===1)out[mk][R[p+DIM[mk].i]]+=n;
+  } return {out,tot,quit,early};
+}
+function onboard(k,idx){const e=DHS.emp[k];if(!e)return 0;let t=0;for(const c in e){if(D.comp>=0&&+c!==D.comp)continue;t+=e[c][idx]||0;}return t;}
+function vbar(host, labels, vals, o){
+  const h=220,[s,w]=svgIn(host,h), x0=44, x1=w-8, y0=10, y1=h-26, max=Math.max(...vals)||1, bw=(x1-x0)/labels.length;
+  const step=Math.pow(10,Math.floor(Math.log10(max/3||1))), nice=[1,2,5,10].map(k=>k*step).find(k=>max/k<=4)||step;
+  for(let v=0;v<=max;v+=nice){const y=y1-(y1-y0)*v/max;el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:v?'var(--grid)':'var(--axis)'},s);el('text',{x:x0-8,y:y+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,f0(v));}
+  labels.forEach((l,i)=>{const x=x0+i*bw, bh=(y1-y0)*vals[i]/max, on=o.sel==null||o.sel===i, r=Math.min(4,bh,(bw-6)/2);
+    if(bh>0)el('path',{d:`M${x+3},${y1}v${-(bh-r)}a${r},${r} 0 0 1 ${r},${-r}h${bw-6-2*r}a${r},${r} 0 0 1 ${r},${r}v${bh-r}z`,fill:'var(--s1)',opacity:on?1:.3},s);
+    if(w>520||i%2===0)el('text',{x:x+bw/2,y:h-8,'text-anchor':'middle'},s,w>640?l:l.slice(0,3));
+    const hit=el('rect',{x:x,y:y0,width:bw,height:y1-y0,class:'hit',tabindex:0,role:'button','aria-label':l+', '+f0(vals[i])+' separations. Select to filter.'},s);
+    hover(hit,`<b>${l}</b>${f0(vals[i])} separations`);hit.addEventListener('click',()=>o.onPick(i));hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();o.onPick(i);}});});
+}
+function renderDrill(){
+  const {out,tot,quit,early}=scan(), act=Object.keys(D.f), scope=D.comp<0?C:C.filter(c=>c.ci===D.comp), base=scope.reduce((a,c)=>a+c.tot,0);
+  sc.value=D.comp;
+  $('d-chips').innerHTML=act.length?'Filters: '+act.map(k=>`<button type="button" data-k="${k}" title="Remove filter">${DIM[k].name}: ${DIM[k].l[D.f[k]]} &#10005;</button>`).join('')+'<button type="button" data-k="*">Clear all</button>':'No filters. Select a bar in any chart to filter the rest.';
+  $('d-n').textContent=f0(tot);$('d-n-n').innerHTML=(act.length?pc(base?tot/base:0,0)+' of '+f0(base)+' in '+(D.comp<0?'DHS':scope[0].n):'FY'+DHS.fy+', '+(D.comp<0?'all DHS':scope[0].n))+'<span class="chip">OPM</span>';
+  const avg=scope.reduce((a,c)=>a+(c.e25+c.e26)/2,0);
+  $('d-rate').textContent=act.length?'n/a':pc(base/avg);$('d-rate-n').innerHTML=act.length?'Shown for a whole component only':'Separations / average on-board<span class="chip">OPM</span>';
+  $('d-quit').textContent=tot?pc(quit/tot,0):'n/a';$('d-early').textContent=tot?pc(early/tot,0):'n/a';
+  const pk=out.m.indexOf(Math.max(...out.m));$('d-m-t').textContent=tot?'Separations peaked in '+DHS.months[pk]+' ('+f0(out.m[pk])+')':'Separations by month';
+  vbar($('d-m'),DHS.months,out.m,{sel:D.f.m,onPick:i=>pick('m',i)});
+  const bars=(k,host,o={})=>{ let rows=DIM[k].l.map((l,i)=>({id:i,label:l,value:out[k][i]}));
+    if(o.top)rows=rows.filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,o.top); else if(o.drop)rows=rows.filter(r=>r.value>0||r.id<o.drop);
+    const others=act.filter(x=>x!==k).length;
+    rows.forEach(r=>{const e=o.rate&&!others?onboard(k,r.id):0; r.tip=`<b>${r.label}</b>${f0(r.value)} separations (${pc(out[k].reduce((a,b)=>a+b,0)?r.value/out[k].reduce((a,b)=>a+b,0):0)})`+(e>=50?`<br>Average on-board: ${f0(e)}<br>Attrition rate: ${pc(r.value/e)}`:'');});
+    if(!rows.length){$(host).textContent='No separations match these filters.';return;}
+    hbar($(host),rows,{fmt:f0,lw:o.lw,isOn:D.f[k]==null?null:r=>r.id===D.f[k],onPick:id=>pick(k,id)}); };
+  bars('t','d-t',{lw:190});bars('o','d-o',{top:10,lw:250,rate:true});bars('b','d-b',{rate:true});bars('a','d-a',{rate:true,drop:5});bars('si','d-s',{top:10,rate:true});
+  const nr=DHS.states.length-1, st=out.si.reduce((a,b)=>a+b,0);
+  $('d-s-sub').innerHTML=(st?'OPM withholds the duty station for '+pc(out.si[nr]/st,0)+' of these separations, mostly law-enforcement staff.':'Top 10 states.')+'<span class="chip">OPM</span>';
+}
+$('d-chips').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(k==='*')D.f={};else delete D.f[k];render();});
+$('tb-main').addEventListener('click',e=>{const a=e.target.closest('a.dl');if(a){D.comp=+a.dataset.c;D.f={};}});
+
+function route(){
+  const h=(location.hash||'#overview').slice(1), id=['overview','attrition','time-to-hire','drill-down'].includes(h)?h:'overview';
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+id));
+  render();
+}
+$('scn').addEventListener('click',e=>{if(e.target.dataset.v){S.scn=e.target.dataset.v;render();}});
+$('trk').addEventListener('click',e=>{if(e.target.dataset.v){S.trk=+e.target.dataset.v;render();}});
+$('tgt').addEventListener('change',e=>{S.months=+e.target.value;render();});
+$('drp').addEventListener('change',e=>{S.exDrp=e.target.checked;render();});
+$('clear').addEventListener('click',()=>{S.sel.clear();render();});
+addEventListener('hashchange',route);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120);});
+route();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method and Limits: DHS Workforce Planning Analysis</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in">
+  <p class="eyebrow"><a href="index.html">DHS Workforce Planning Analysis</a></p>
+  <h1>Method, sources and limits</h1>
+  <p>What each number means, where it comes from, and what it cannot tell you.</p>
+</div></header>
+<main><div class="prose">
+
+<h2>Sources</h2>
+<div class="tw"><table>
+<thead><tr><th>Data</th><th>Source</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td>Separations, Oct 2025 to Sep 2026</td><td><a href="https://data.opm.gov/explore-data/data/data-downloads">OPM Federal Workforce Data</a>, record-level Separations files</td><td>Attrition rates and the drill-down</td></tr>
+<tr><td>On-board, Sep 2025 and Sep 2026</td><td>OPM Federal Workforce Data, Employment files</td><td>Starting headcount and rate denominators</td></tr>
+<tr><td>FY2027 requested funded positions</td><td><a href="https://www.everycrsreport.com/reports/R48979.html">CRS report R48979</a>, Table A-3</td><td>Component targets</td></tr>
+<tr><td>80-day standard and milestones</td><td><a href="https://www.opm.gov/chcoc/latest-memos/guidance-on-time-to-hire-under-the-merit-hiring-plan.pdf">OPM time-to-hire guidance</a>, Sept 30, 2026</td><td>Time-to-hire targets</td></tr>
+</tbody></table></div>
+
+<h2>Definitions</h2>
+<ul>
+<li><strong>Attrition rate:</strong> separations in the twelve monthly files divided by the average of the two September on-board counts. Transfers to another agency count as separations.</li>
+<li><strong>Expected separations:</strong> average of starting and target headcount, times the attrition rate, times the share of a year in the projection.</li>
+<li><strong>Required entries on duty:</strong> target minus starting headcount, plus expected separations, never below zero.</li>
+<li><strong>Tentative offers:</strong> required entries on duty divided by one minus the pre-start dropout rate.</li>
+<li><strong>Weighted time-to-hire:</strong> each component's hiring-track days, weighted by its required entries on duty.</li>
+</ul>
+
+<h2>Scenarios</h2>
+<ul>
+<li><strong>Baseline:</strong> FY2026 attrition repeats and today's hiring timeline continues.</li>
+<li><strong>Plan:</strong> retention levers cut separations 15%, hiring stages shorten, and faster offers cut dropout 20%.</li>
+<li><strong>Stress:</strong> attrition rises 20% with no process improvement.</li>
+</ul>
+
+<h2>Targets</h2>
+<p>Each component's target is its FY2027 requested funded positions, with three exceptions. FEMA and FLETC hold their September 2026 on-board level, because FEMA's funded positions exclude its temporary and reservist staff. ICE is set to its March 2026 peak of 30,102, because its hiring surge is funded outside base positions. Funded positions are a ceiling, not a staffing plan, so a real version would use each component's hiring goals.</p>
+
+<h2>What is assumed</h2>
+<p>No public source gives these, so they are illustrative and labelled "assumed" wherever they appear:</p>
+<ul>
+<li>calendar days per hiring stage and the days each action saves;</li>
+<li>the share of accepted offers that never start;</li>
+<li>the effect of each retention lever.</li>
+</ul>
+<p>Inside DHS the stage days would come from USA Staffing timestamps, and the lever effects from pilots.</p>
+
+<h2>Limits</h2>
+<ul>
+<li><strong>One unusual year:</strong> FY2026 included 2,585 deferred-resignation separations at DHS and two lapses in appropriations. The report has a switch to exclude deferred resignations.</li>
+<li><strong>Withheld fields:</strong> OPM withholds the duty station for most law-enforcement staff, about two thirds of DHS separations. The state view is reliable only for the other components.</li>
+<li><strong>Processing month:</strong> OPM's files are organised by the month an action was processed, so a few separations effective before October 2025 are included.</li>
+<li><strong>One rate per component:</strong> the projection does not vary attrition by occupation or tenure, although the drill-down shows it differs sharply.</li>
+<li><strong>Headcount, not full-time equivalents.</strong></li>
+<li><strong>CWMD:</strong> the office was dismantled in FY2026 and is left out of the report.</li>
+<li><strong>Even hiring pace:</strong> the trajectory spreads hires evenly across the period.</li>
+</ul>
+
+<h2>Refreshing the data</h2>
+<p>One command downloads the OPM files, filters to DHS and rebuilds the dataset behind the report:</p>
+<pre><code>python scripts/refresh_data.py --fy 2026</code></pre>
+<p>OPM publishes each month about five weeks after it ends. The script and the report code are on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
+
+</div></main>
+<footer>Bryce Jacobs-Shannon. Independent analysis of public data; not an official DHS product.</footer>
+</body>
+</html>

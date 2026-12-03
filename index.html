@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DHS Workforce Planning Analysis</title>
+<meta name="description" content="How many people DHS needs to hire in FY2027, where it is losing staff, and what it takes to hire in 80 days. An independent analysis of public OPM data.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header><div class="in">
+  <p class="eyebrow">Workforce analytics work sample</p>
+  <h1>How many people does DHS need to hire, and how fast?</h1>
+  <p>A hiring projection for every DHS component, built on OPM's record-level workforce data for FY2026, with an attrition drill-down and a stage-by-stage look at the 80-day time-to-hire standard.</p>
+  <div class="cta"><a class="btn primary" href="report.html">Open the interactive report</a><a class="btn" href="briefing.pdf">Read the two-page briefing</a></div>
+  <p class="by">Bryce Jacobs-Shannon &nbsp;|&nbsp; December 2026 &nbsp;|&nbsp; Independent analysis of public data; not an official DHS product</p>
+</div></header>
+
+<main>
+  <h2>Three findings</h2>
+  <div class="grid">
+    <div class="card find"><div class="num">24,200</div><div class="what">hires needed in FY2027</div><p>About 20,700 of them replace people who leave. Net growth is only 3,000, so retention moves the number more than any staffing increase.</p><span class="chip">OPM and CRS data; plan scenario</span></div>
+    <div class="card find"><div class="num">44%</div><div class="what">of ICE leavers had under two years of service</div><p>DHS lost 10.7% of its workforce in FY2026 and 48% of leavers quit. Rates ran from 5.2% at CBP to 27.8% at CISA.</p><span class="chip">OPM data</span></div>
+    <div class="card find"><div class="num">80 days</div><div class="what">is reachable for standard hiring, not law enforcement</div><p>Manager selection and vetting are the two stages to fix. Law-enforcement hiring needs its own target, which OPM's guidance allows.</p><span class="chip assumed">stage days assumed</span></div>
+  </div>
+
+  <h2>What is here</h2>
+  <div class="grid">
+    <a class="card link" href="report.html"><div class="t">Interactive report</div><p>Hiring requirement by component under three scenarios, with a target-date slicer and cross-filtering.</p></a>
+    <a class="card link" href="report.html#drill-down"><div class="t">Attrition drill-down</div><p>24,459 separations by occupation, tenure, age, reason, month and state. Select any bar to filter the rest.</p></a>
+    <a class="card link" href="report.html#time-to-hire"><div class="t">Time-to-hire stages</div><p>Eleven hiring stages against OPM's targets for three hiring tracks, with the action behind each saving.</p></a>
+    <a class="card link" href="briefing.pdf"><div class="t">Two-page briefing (PDF)</div><p>The findings and the plan, written for a senior reader.</p></a>
+    <a class="card link" href="DHS_Workforce_Hiring_Model.xlsx"><div class="t">Excel model (download)</div><p>The same projection as a workbook with live formulas, a scenario switch and documented inputs.</p></a>
+    <a class="card link" href="method.html"><div class="t">Method, sources and limits</div><p>Definitions, what is sourced and what is assumed, and how the data refreshes each month.</p></a>
+  </div>
+
+  <h2>How it was built</h2>
+  <div class="prose">
+    <p>A Python script pulls OPM's monthly Separations and Employment files through its public API, keeps the DHS records and writes the dataset the report reads. Running it again after OPM's next monthly release updates every chart. The code and a <a href="briefing-full.pdf">five-page version of the briefing</a> are on <a href="https://github.com/brycejshannon-cmd/dhs-workforce-planning">GitHub</a>.</p>
+  </div>
+</main>
+<footer>Sources: OPM Federal Workforce Data (Oct 2025 to Sep 2026), CRS report R48979, OPM Guidance on Time-to-Hire Under the Merit Hiring Plan. Hiring-stage durations, dropout rates and retention effects are illustrative assumptions and are labelled as such throughout.</footer>
+</body>
+</html>
