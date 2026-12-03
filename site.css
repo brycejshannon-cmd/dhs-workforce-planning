@@ -1,20 +1,20 @@
 /* Shared styles for the front page and method page. Same tokens as the report: dark title bar, light plane, white cards. */
 :root{
   color-scheme:light;
-  --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
-  --border:rgba(11,11,11,.10); --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10); --chip:#efefef;
+  --plane:#eaf1f6; --surface:#ffffff; --head:#005288; --head-ink:#ffffff; --kpi:#005288; --title:#003e67; --rule:#c41230; --band:#f3f7fa; --totbg:#d6e3ec; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:#b8cfde; --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10); --chip:#efefef;
   --font:"Segoe UI",system-ui,-apple-system,sans-serif;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --plane:#0b0b0b; --surface:#191919; --head:#0d3d5c; --head-ink:#efefef; --kpi:#6ab3e3; --title:#cfe3f1; --rule:#c41230; --band:rgba(255,255,255,.035); --totbg:rgba(106,179,227,.14); --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
     --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#6ab3e3; --wash:rgba(61,143,201,.18); --chip:#303030;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+  --plane:#0b0b0b; --surface:#191919; --head:#0d3d5c; --head-ink:#efefef; --kpi:#6ab3e3; --title:#cfe3f1; --rule:#c41230; --band:rgba(255,255,255,.035); --totbg:rgba(106,179,227,.14); --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
   --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#6ab3e3; --wash:rgba(61,143,201,.18); --chip:#303030;
 }
 .skip{position:absolute;left:-9999px;top:0;background:#fff;color:#005288;padding:8px 12px;z-index:10;font-weight:600}.skip:focus{left:8px;top:8px}
@@ -23,7 +23,7 @@ html,body{margin:0}
 body{background:var(--plane);color:var(--ink);font:16px/1.55 var(--font)}
 a{color:var(--accent)}
 a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-header{background:var(--bar);color:var(--bar-ink);padding:40px 24px 36px}
+header{background:var(--bar);color:var(--bar-ink);border-bottom:6px solid var(--rule);padding:40px 24px 36px}
 header .in,main,footer{max-width:1040px;margin:0 auto}
 header .eyebrow{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin:0 0 8px}
 header h1{font-size:34px;line-height:1.15;font-weight:600;margin:0 0 12px;text-wrap:balance;max-width:22ch}
@@ -34,10 +34,11 @@ header a{color:var(--bar-ink)}
 .btn{display:inline-block;padding:10px 18px;border-radius:4px;text-decoration:none;font-weight:600;font-size:15px;border:1px solid rgba(255,255,255,.5);color:var(--bar-ink)}
 .btn.primary{background:#fff;color:#005288;border-color:#fff}
 main{padding:28px 24px 8px}
-h2{font-size:20px;font-weight:600;margin:28px 0 12px}
+h2{font-size:20px;font-weight:600;margin:28px 0 12px;color:var(--title)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:18px 20px;min-width:0}
-.find .num{font-size:34px;font-weight:600;line-height:1.1}
+.find .num{font-size:34px;font-weight:600;line-height:1.1;color:var(--kpi)}
+.find{border-top:4px solid var(--head)}
 .find .what{font-weight:600;margin:6px 0 4px}
 .find p,.link p{margin:0;color:var(--ink2);font-size:14px}
 .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--ink2);margin-top:10px}
@@ -55,6 +56,7 @@ pre code{background:none;padding:0}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
 th,td{padding:8px 12px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
-th{font-size:12px;color:var(--ink2)}
+th{font-size:12px;color:var(--head-ink);background:var(--head)}
+tbody tr:nth-child(even) td{background:var(--band)}
 footer{padding:20px 24px 40px;color:var(--ink2);font-size:13px}
 @media (max-width:820px){.grid{grid-template-columns:1fr}header h1{font-size:28px}}

@@ -8,8 +8,8 @@
 /* Layout idea: a BI report canvas. Dark title bar, one slicer row, a 12-column grid of white visuals, report-page tabs pinned at the bottom. */
 :root{
   color-scheme:light;
-  --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
-  --border:rgba(11,11,11,.10); --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10);
+  --plane:#eaf1f6; --surface:#ffffff; --head:#005288; --head-ink:#ffffff; --kpi:#005288; --title:#003e67; --rule:#c41230; --band:#f3f7fa; --totbg:#d6e3ec; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
+  --border:#b8cfde; --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10);
   --s1:#005288; --s2:#5e9732; --s3:#0078ae; --s4:#8c8e90; --s5:#5a5b5d;
   --good:#006c10; --critical:#c41230; --neutral:#8c8e90; --chip:#efefef;
   --font:"Segoe UI",system-ui,-apple-system,sans-serif;
@@ -17,7 +17,7 @@
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
-    --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+    --plane:#0b0b0b; --surface:#191919; --head:#0d3d5c; --head-ink:#efefef; --kpi:#6ab3e3; --title:#cfe3f1; --rule:#c41230; --band:rgba(255,255,255,.035); --totbg:rgba(106,179,227,.14); --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
     --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
     --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#d0d2d4; --s5:#85878a;
     --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
@@ -25,7 +25,7 @@
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
+  --plane:#0b0b0b; --surface:#191919; --head:#0d3d5c; --head-ink:#efefef; --kpi:#6ab3e3; --title:#cfe3f1; --rule:#c41230; --band:rgba(255,255,255,.035); --totbg:rgba(106,179,227,.14); --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
   --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
   --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#d0d2d4; --s5:#85878a;
   --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
@@ -33,7 +33,7 @@
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--plane);color:var(--ink);font:14px/1.45 var(--font);padding-bottom:56px}
-header{background:var(--bar);color:var(--bar-ink);padding:14px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
+header{background:var(--bar);color:var(--bar-ink);border-bottom:5px solid var(--rule);padding:14px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline}
 header h1{font-size:19px;font-weight:600;margin:0;text-wrap:balance}
 header p{margin:0;opacity:.8;font-size:13px}
 .slicers{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--border)}
@@ -53,11 +53,12 @@ main{padding:16px 20px;max-width:1500px;margin:0 auto}
 .page{display:none;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
 .page.on{display:grid}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:4px;padding:14px 16px;min-width:0}
-.card h2{font-size:14px;font-weight:600;margin:0 0 2px}
+.card h2{font-size:14px;font-weight:600;margin:0 0 2px;color:var(--title)}
 .card .sub{color:var(--ink2);font-size:12px;margin:0 0 10px}
 .c2{grid-column:span 2}.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
 .kpi .lab{font-size:12px;color:var(--ink2)}
-.kpi .val{font-size:30px;font-weight:600;line-height:1.15;margin:2px 0}
+.kpi .val{font-size:30px;font-weight:600;line-height:1.15;margin:2px 0;color:var(--kpi)}
+.kpi{border-top:3px solid var(--head)}
 .kpi .note{font-size:12px;color:var(--ink2)}
 .chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--ink2);margin-left:6px;font-weight:400;vertical-align:1px;white-space:nowrap}
 .chip.assumed{border:1px dashed var(--axis);background:transparent}
@@ -74,9 +75,10 @@ svg text.n{fill:var(--ink)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{padding:6px 10px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
-th{font-weight:600;color:var(--ink2);font-size:12px;white-space:nowrap}
+th{font-weight:600;color:var(--head-ink);background:var(--head);font-size:12px;white-space:nowrap;border-bottom:0}
+tbody tr:nth-child(even) td{background:var(--band)}
 th:first-child,td:first-child,td.t,th.t{text-align:left}
-tr.tot td{font-weight:600;border-top:1px solid var(--axis)}
+tr.tot td{font-weight:600;border-top:2px solid var(--head);background:var(--totbg)!important}
 tr.dim td{opacity:.4}
 #tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--border);box-shadow:0 4px 14px rgba(0,0,0,.18);border-radius:4px;padding:8px 10px;font-size:12px;max-width:260px;z-index:9;display:none}
 #tip b{display:block;margin-bottom:2px}
