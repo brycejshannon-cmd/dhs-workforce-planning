@@ -236,13 +236,13 @@ MEASURES += [
       None, "Where to act", "Surge at 3 times last year's hires or more, step up at 1.5 times, capacity to spare below two-thirds."),
     m("Action",
       "VAR need = [Required entries on duty]\nVAR r = " + R + "\nVAR days = [Time-to-hire (days)]\n"
-      'VAR lead = SWITCH ( TRUE (), need = 0, "Funded positions are below on-board staff. Aim any hiring at local shortfalls.", '
+      'VAR mainAct = SWITCH ( TRUE (), need = 0, "Funded positions are below on-board staff. Aim any hiring at local shortfalls.", '
       'r >= 3, "Needs " & FORMAT ( r, "0.0" ) & " times last year\'s hires. Open standing announcements and add HR and vetting capacity now.", '
       'r >= 1.5, "Needs " & FORMAT ( r, "0.0" ) & " times last year\'s hires. Raise the monthly pace and post earlier in the year.", '
       'r >= 2 / 3, "Last year\'s pace covers the need. Protect it.", "Last year\'s hires exceed the need. Recruiting capacity could support components in surge." )\n'
       'VAR driver = IF ( need > 0 && [Net growth] > [Expected separations], " Growth to target drives the need (+" & ' + N0("[Net growth]") + ' & " positions).", "" )\n'
       'VAR vet = IF ( need > 0 && days > 80, " Vetting holds time-to-hire at " & FORMAT ( days, "0" ) & " days. Start pipelines " & FORMAT ( ROUND ( days / 30, 0 ), "0" ) & " months ahead.", "" )\n'
-      "RETURN IF ( HASONEVALUE ( Component[Component] ), lead & driver & vet )",
+      "RETURN IF ( HASONEVALUE ( Component[Component] ), mainAct & driver & vet )",
       None, "Where to act"),
     m("Bottom line",
       "VAR a = " + BYRATE + "\nVAR b = " + BYTEN + "\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\n"
@@ -516,7 +516,8 @@ def pages():
     ]
     def widths(**kw):
         return [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in kw.items()]
-    big = {"values": [{"properties": {"wordWrap": lit(True), "fontSize": lit(12)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}]}
+    big = {"values": [{"properties": {"wordWrap": lit(True), "fontSize": lit(12)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}],
+           "total": [{"properties": {"totals": lit(False)}}]}
     summary = header("Executive summary", "Six key points and four decisions, written from the data. They follow the scenario and method.", 600) + [
         slicer(640, 14, 296, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
         slicer(952, 14, 304, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
@@ -537,13 +538,13 @@ def pages():
                title="Hires needed against last year's hires", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2)),
         visual("tableEx", 476, 200, 780, 482, {"Values": [C("Component", "Component"), M("Status"), M("Hires needed vs FY2026 hires"), M("Monthly gap vs FY2026"), M("Action")]},
                title="What to do, by component", sort=(MEASURE_TABLE, "Hires needed vs FY2026 hires", "m", 2),
-               objects={**wrap, "columnWidth": widths(**{"Component.Component": 110, "Separations.Status": 120, "Separations.Hires needed vs FY2026 hires": 80,
+               objects={**wrap, "total": [{"properties": {"totals": lit(False)}}], "columnWidth": widths(**{"Component.Component": 110, "Separations.Status": 120, "Separations.Hires needed vs FY2026 hires": 80,
                                                         "Separations.Monthly gap vs FY2026": 80, "Separations.Action": 350})}),
     ]
-    brief = header("Component brief", "Pick one component for a one-page brief. Export to PDF from the File menu.", 520) + [
-        slicer(560, 14, 216, 62, "Component", "Component", "Component", select="USCIS", single=True, dropdown=True),
-        slicer(788, 14, 216, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
-        slicer(1016, 14, 240, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
+    brief = header("Component brief", "Pick one component. Export to PDF from the File menu.", 380) + [
+        slicer(420, 14, 210, 62, "Component", "Component", "Component", select="USCIS", single=True, dropdown=True),
+        slicer(642, 14, 296, 62, "Method", "Method", "Attrition method", select="Component rate", single=True),
+        slicer(950, 14, 306, 62, "Scenario", "Scenario", "Scenario", select="Plan", single=True),
         visual("tableEx", 24, 92, 1232, 96, {"Values": [M("Brief lead")]}, objects={**big, "columnWidth": widths(**{"Separations.Brief lead": 1190})}),
         card(24, 200, 195, 90, "On-board Sep 2026", "On board"),
         card(231, 200, 195, 90, "Target Sep 2027", "Target"),
