@@ -83,6 +83,13 @@
 <li><strong>Even hiring pace:</strong> the trajectory spreads hires evenly across the period.</li>
 </ul>
 
+<h2>Design choices</h2>
+<ul>
+<li><strong>Colour:</strong> the site, workbook and Power BI file use the colours in the <a href="https://www.dhs.gov/xlibrary/dhsweb/_site/color-palette.html">DHS colour palette</a>. The DHS seal is not used, because it needs the Department's approval and this is not an official product.</li>
+<li><strong>No grid lines:</strong> charts carry direct value labels and a single baseline instead of grid lines.</li>
+<li><strong>Summary first:</strong> the report opens on a short executive summary written from the data, then moves to detail.</li>
+</ul>
+
 <h2>Accessibility</h2>
 <p>The site was checked against the Section 508 (WCAG 2.0 AA) criteria that apply to it:</p>
 <ul>
@@ -90,7 +97,7 @@
 <li><strong>Screen readers:</strong> charts are labelled groups whose bar labels and values are read as text; data tables have column headers; the active report page and the current selection are announced.</li>
 <li><strong>Contrast:</strong> text, links and buttons meet 4.5:1 in light and dark themes.</li>
 <li><strong>Colour:</strong> no information depends on colour alone. Every bar carries a text label and value, and status flags carry a symbol and a word.</li>
-<li><strong>Known gap:</strong> four of the five chart series colours fall below 3:1 against a white background. The direct labels and the component table carry the same values. The Power BI file has not had a separate accessibility review.</li>
+<li><strong>Chart colours:</strong> the series colours come from the DHS colour palette and all meet 3:1 against the background. The Power BI file has not had a separate accessibility review.</li>
 </ul>
 
 <h2>Refreshing the data</h2>

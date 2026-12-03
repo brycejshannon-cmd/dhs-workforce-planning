@@ -9,25 +9,25 @@
 :root{
   color-scheme:light;
   --plane:#f3f2f1; --surface:#ffffff; --ink:#191919; --ink2:#666666; --grid:#e7e7e7; --axis:#c2c2c2;
-  --border:rgba(11,11,11,.10); --bar:#1f2a44; --bar-ink:#ffffff; --accent:#1b64be; --wash:rgba(37,125,224,.10);
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
-  --good:#006c10; --critical:#c62828; --neutral:#8a8a8a; --chip:#efefef;
+  --border:rgba(11,11,11,.10); --bar:#005288; --bar-ink:#ffffff; --accent:#005288; --wash:rgba(0,82,136,.10);
+  --s1:#005288; --s2:#5e9732; --s3:#0078ae; --s4:#c41230; --s5:#5a5b5d;
+  --good:#006c10; --critical:#c41230; --neutral:#8c8e90; --chip:#efefef;
   --font:"Segoe UI",system-ui,-apple-system,sans-serif;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
-    --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
+    --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#e8607a; --s5:#a9abae;
     --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
   }
 }
 :root[data-theme="dark"]{
   color-scheme:dark;
   --plane:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c; --grid:#303030; --axis:#474747;
-  --border:rgba(255,255,255,.10); --bar:#10172a; --bar-ink:#efefef; --accent:#338ced; --wash:rgba(51,140,237,.16);
-  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+  --border:rgba(255,255,255,.10); --bar:#002b47; --bar-ink:#efefef; --accent:#5aa9dd; --wash:rgba(61,143,201,.18);
+  --s1:#3d8fc9; --s2:#6aa83e; --s3:#2ba6d6; --s4:#e8607a; --s5:#a9abae;
   --good:#53c556; --critical:#eb6263; --neutral:#7d7d7d; --chip:#303030;
 }
 *{box-sizing:border-box}
@@ -42,7 +42,7 @@ header p{margin:0;opacity:.8;font-size:13px}
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:4px;overflow:hidden}
 .seg button{font:inherit;border:0;background:var(--surface);color:var(--ink);padding:6px 12px;cursor:pointer;border-right:1px solid var(--axis)}
 .seg button:last-child{border-right:0}
-.seg button[aria-pressed="true"]{background:#1b64be;color:#fff;font-weight:600}
+.seg button[aria-pressed="true"]{background:#005288;color:#fff;font-weight:600}
 select{font:inherit;padding:6px 8px;border:1px solid var(--axis);border-radius:4px;background:var(--surface);color:var(--ink)}
 .slicer>label.check{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)}
 .sel{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--ink2)}
@@ -90,9 +90,27 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
 .fbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:flex-end}
 .fchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1;min-width:200px;font-size:13px;color:var(--ink2)}
 .fchips button{font:inherit;font-size:12px;border:1px solid var(--accent);background:var(--wash);color:var(--ink);border-radius:12px;padding:3px 10px;cursor:pointer}
+.card h3{font-size:13px;margin:12px 0 4px}
+.lead{font-size:15px;margin:0;max-width:95ch}
+.wi{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 24px;margin:8px 0 12px}
+.wi label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+.wi input{grid-column:1/3;width:100%;accent-color:var(--accent)}
+.wi output{font-variant-numeric:tabular-nums;font-weight:600}
+.btn2{font:inherit;border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:4px;padding:6px 12px;cursor:pointer}
+.acts{margin:0;padding-left:18px}.acts li{margin:6px 0}
+@media print{
+  body.brief header,body.brief .slicers,body.brief nav,body.brief .noprint,body.brief .skip{display:none!important}
+  body.brief{background:#fff;padding:0;font-size:12px}
+  body.brief main{padding:0;max-width:none}
+  body.brief .card{break-inside:avoid;border-color:#bbb}
+  body.brief .page.on{grid-template-columns:repeat(12,minmax(0,1fr))}
+  body.brief .c2{grid-column:span 2}body.brief .c6{grid-column:span 6}
+  body.brief .kpi .val{font-size:20px}
+  body.brief footer{padding:8px 0}
+}
 @media (max-width:1000px){.c2,.c3{grid-column:span 6}.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
 @media (max-width:520px){.c2,.c3{grid-column:span 12}.sel{margin-left:0}}
-.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#1b64be;padding:8px 12px;z-index:10;font-weight:600}.skip:focus{left:8px;top:8px}
+.skip{position:absolute;left:-9999px;top:0;background:#fff;color:#005288;padding:8px 12px;z-index:10;font-weight:600}.skip:focus{left:8px;top:8px}
 </style>
 </head>
 <body>
@@ -120,6 +138,13 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
 </div>
 
 <main id="main">
+  <section class="page" id="p-summary">
+    <div class="card c12"><h2 id="x-title" style="font-size:20px">Executive summary</h2><p class="sub" id="x-sub"></p><p class="lead" id="x-lead"></p></div>
+    <div class="card c7"><h2>Key points</h2><ul class="acts" id="x-pts"></ul></div>
+    <div class="card c5"><h2>Decisions for leadership</h2><ul class="acts" id="x-dec"></ul>
+      <p class="sub" style="margin:10px 0 0">Counts are OPM records. Stage days, pre-start dropout and retention effects are assumptions, to be replaced with internal data.<span class="chip assumed">assumed</span></p></div>
+  </section>
+
   <section class="page" id="p-overview">
     <div class="card kpi c2"><div class="lab" id="k-start-l">On board</div><div class="val" id="k-start"></div><div class="note">Civilian employees<span class="chip">OPM</span></div></div>
     <div class="card kpi c2"><div class="lab">Target end-strength</div><div class="val" id="k-target"></div><div class="note" id="k-target-n"></div></div>
@@ -132,11 +157,23 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2 id="tj-title">On-board headcount: planned hiring vs. no hiring</h2><p class="sub">Quarterly, selected components. Hiring is spread evenly to the target date.</p>
       <div class="legend"><span><i class="line" style="background:var(--s1)"></i>With planned hiring</span><span><i class="line" style="background:var(--s2)"></i>No hiring</span><span><i class="line" style="background:var(--axis)"></i>Target</span></div>
       <div id="ch-traj"></div></div>
-    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, orange up.<span class="chip">model</span></p>
+    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, green up.<span class="chip">model</span></p>
       <div class="legend"><span><i style="background:var(--s1)"></i>Input lower</span><span><i style="background:var(--s2)"></i>Input higher</span></div>
       <div id="ch-sens"></div></div>
     <div class="card c6"><h2 id="occ-title">Hires needed by occupation</h2><p class="sub">Each component's hires shared out by its occupations' FY2026 separations and headcount. Top 12 series, selected components.<span class="chip">OPM shares</span></p><div id="ch-occ"></div></div>
     <div class="card c12"><h2>Component detail</h2><p class="sub">All figures respond to the scenario, target date and attrition basis above. Select a component name to drill into its separations.</p><div class="tw" id="tb-main"></div><p class="sub" style="margin-top:10px"><strong>Why TSA is at or near zero:</strong> its FY2027 requested funded positions (53,199) are about 6,000 below its September 2026 on-board (59,183); the request assumes expanded private screening. Expected separations do not close that gap, so the model calls for no backfill. A real staffing plan would still hire at airports with shortfalls.</p></div>
+  </section>
+
+  <section class="page" id="p-where-to-act">
+    <div class="card c12"><h2 id="act-title">Where to act</h2><p class="sub" style="margin:0">Each component's hiring need set against the hires it made in FY2026. Responds to the scenario, method and target date above.</p></div>
+    <div class="card kpi c3"><div class="lab">Hires needed, yearly rate</div><div class="val" id="w-need"></div><div class="note" id="w-need-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Hired in FY2026</div><div class="val" id="w-hired"></div><div class="note">New hires and transfers in<span class="chip">OPM</span></div></div>
+    <div class="card kpi c3"><div class="lab">Components that must speed up</div><div class="val" id="w-up"></div><div class="note" id="w-up-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Components with capacity to spare</div><div class="val" id="w-down"></div><div class="note" id="w-down-n"></div></div>
+    <div class="card c5"><h2>Hires needed against last year's hires</h2><p class="sub">Sorted by how far the need exceeds last year's pace. Select a row to filter the report.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Needed, yearly rate</span><span><i style="background:var(--neutral)"></i>Hired FY2026</span></div>
+      <div id="ch-act"></div></div>
+    <div class="card c7"><h2>What to do, by component</h2><p class="sub">Rules: surge at 3 times last year's hires or more, step up at 1.5 times, capacity to spare below two-thirds.<span class="chip">model</span></p><div class="tw" id="tb-actn"></div></div>
   </section>
 
   <section class="page" id="p-attrition">
@@ -177,9 +214,13 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card kpi c3"><div class="lab">Days after plan</div><div class="val" id="t-plan"></div><div class="note" id="t-plan-n"></div></div>
     <div class="card kpi c3"><div class="lab">Days saved</div><div class="val" id="t-saved"></div><div class="note" id="t-saved-n"></div></div>
     <div class="card c7"><h2>Calendar days by hiring stage</h2><p class="sub">The tick on each row marks OPM's target for that stage.<span class="chip assumed">stage days assumed</span></p>
-      <div class="legend"><span><i style="background:var(--s1)"></i>Today</span><span><i style="background:var(--s2)"></i>After plan</span><span><i class="line" style="background:var(--ink)"></i>OPM stage target</span></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Today</span><span><i style="background:var(--s2)"></i><span id="lg-plan">After plan</span></span><span><i class="line" style="background:var(--ink)"></i>OPM stage target</span></div>
       <div id="ch-stage"></div></div>
     <div class="card c5"><h2>Actions behind the savings</h2><p class="sub">Largest savings first.</p><div class="tw" id="tb-act"></div></div>
+    <div class="card c12"><h2 id="wi-title">Test your own stage targets</h2><p class="sub">Move a slider to set the days for a stage on this track. Sliders start at the plan's days. The chart above and the totals below follow.<span class="chip assumed">what-if</span></p>
+      <div class="wi" id="wi"></div>
+      <p id="wi-out" role="status" aria-live="polite" style="margin:0 0 10px"></p>
+      <button type="button" class="btn2" id="wi-reset">Reset to the plan</button></div>
   </section>
   <section class="page" id="p-drill-down">
     <div class="card c12 fbar">
@@ -197,6 +238,25 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2>Age at separation</h2><p class="sub">Age band.<span class="chip">OPM</span></p><div id="d-a"></div></div>
     <div class="card c6"><h2>Duty-station state</h2><p class="sub" id="d-s-sub"></p><div id="d-s"></div></div>
   </section>
+
+  <section class="page" id="p-brief">
+    <div class="card c12 fbar noprint">
+      <div class="slicer"><label for="b-comp">Component</label><select id="b-comp"></select></div>
+      <button type="button" class="btn2" id="b-print">Print or save as PDF</button>
+      <div style="color:var(--ink2);font-size:13px;flex:1;min-width:220px">A one-page brief written from the data for the scenario, method and target date set above.</div>
+    </div>
+    <div class="card c12"><h2 id="b-title" style="font-size:20px"></h2><p class="sub" id="b-sub"></p><p class="lead" id="b-lead"></p></div>
+    <div class="card kpi c2"><div class="lab">On board</div><div class="val" id="b-start"></div><div class="note" id="b-start-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Target</div><div class="val" id="b-target"></div><div class="note" id="b-target-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Expected separations</div><div class="val" id="b-seps"></div><div class="note" id="b-seps-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Entries on duty needed</div><div class="val" id="b-eod"></div><div class="note" id="b-eod-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Tentative offers</div><div class="val" id="b-off"></div><div class="note" id="b-off-n"></div></div>
+    <div class="card kpi c2"><div class="lab">Time-to-hire</div><div class="val" id="b-tth"></div><div class="note" id="b-tth-n"></div></div>
+    <div class="card c6"><h2>Occupations to hire</h2><p class="sub">Top 6 series by share of the requirement.<span class="chip">OPM shares</span></p><div id="b-occ"></div></div>
+    <div class="card c6"><h2>Why people left in FY2026</h2><p class="sub" id="b-why-sub"></p><div id="b-why"></div></div>
+    <div class="card c12"><h2>Recommended actions</h2><ul class="acts" id="b-acts"></ul>
+      <p class="sub" style="margin:10px 0 0">Prepared by Bryce Jacobs-Shannon. Independent analysis of public OPM and CRS data; not an official DHS product. Time-to-hire stage days, pre-start dropout and retention effects are assumed.</p></div>
+  </section>
 </main>
 
 <footer>
@@ -205,7 +265,7 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
 </footer>
 
 <nav id="tabs" aria-label="Report pages">
-  <a href="#overview">Hiring requirement</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a>
+  <a href="#summary">Summary</a><a href="#overview">Hiring requirement</a><a href="#where-to-act">Where to act</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a><a href="#brief">Component brief</a>
 </nav>
 <div id="tip" role="tooltip"></div>
 
@@ -249,9 +309,10 @@ const ST = [
 const tthCur = t => ST.reduce((a,s)=>a+s[2+t][0],0), tthPlan = t => ST.reduce((a,s)=>a+s[2+t][0]-s[2+t][1],0);
 
 // ---------- state ----------
-const S = {scn:'Plan', months:12, exDrp:false, sel:new Set(), trk:0, method:'rate'};
+const S = {scn:'Plan', months:12, exDrp:false, sel:new Set(), trk:0, method:'rate', wi:{}, brief:'USCIS'};
+const planDay = (t,i) => S.wi[t] ? S.wi[t][i] : ST[i][2+t][0]-ST[i][2+t][1];
 const $ = id => document.getElementById(id);
-const f0 = n => Math.round(n).toLocaleString('en-US');
+const f0 = n => (Math.round(n)||0).toLocaleString('en-US');
 const pc = (x,d=1) => (x*100).toFixed(d)+'%';
 const rateOf = c => (c.tot-(S.exDrp?c.drp:0))/((c.e25+c.e26)/2);
 
@@ -310,9 +371,38 @@ function tornado(host, rows, fmt){
   el('text',{x:mid,y:rows.length*rh+16,'text-anchor':'middle',class:'n'},s,'No change');
 }
 const inSel = c => S.sel.size===0 || S.sel.has(c.id);
+// hiring need against last year's hires, and the action that follows
+function advise(c, dhsRate){
+  const need=c.eod*12/S.months, r=c.hired?need/c.hired:(need?99:0), grow=c.target-c.start, a=[]; let st,sym,cls;
+  if(!c.eod){st='No backfill';sym='–';cls='';a.push('Funded positions are below on-board staff. Aim any hiring at local shortfalls.');}
+  else if(r>=3){st='Surge';sym='▲';cls='bad';a.push('Needs '+r.toFixed(1)+' times last year\'s hires. Open standing announcements and add HR and vetting capacity now.');}
+  else if(r>=1.5){st='Step up';sym='▲';cls='bad';a.push('Needs '+r.toFixed(1)+' times last year\'s hires. Raise the monthly pace and post earlier in the year.');}
+  else if(r>=2/3){st='Hold pace';sym='✓';cls='ok';a.push('Last year\'s pace covers the need. Protect it.');}
+  else{st='Capacity to spare';sym='✓';cls='ok';a.push('Last year\'s hires exceed the need. Recruiting capacity could support components in surge.');}
+  if(c.eod&&grow>c.seps)a.push('Growth to target drives the need (+'+f0(grow)+' positions).');
+  else if(c.eod&&c.rate>dhsRate*1.3)a.push('Attrition of '+pc(c.rate)+' drives the need, so retention work pays back here first.');
+  if(c.eod&&c.tth>80)a.push('Vetting holds time-to-hire at '+c.tth+' days. Start pipelines '+Math.round(c.tth/30)+' months before the seat is needed.');
+  return {need,r,st,sym,cls,acts:a};
+}
+function pairChart(host, rows){
+  const rh=40,[s,w]=svgIn(host,rows.length*rh+6), lw=Math.min(150,w*.34), x0=lw+8, x1=w-52;
+  const max=Math.max(1,...rows.map(r=>Math.max(r.need,r.hired))), sx=v=>x0+(x1-x0)*v/max;
+  el('line',{x1:x0,x2:x0,y1:0,y2:rows.length*rh,stroke:'var(--axis)'},s);
+  rows.forEach((r,i)=>{const y=i*rh, g=el('g',{opacity:inSel(r)?1:.3},s);
+    el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},g,r.label);
+    el('path',{d:barPath(x0,y+7,sx(r.need)-x0,12),fill:'var(--s1)'},g);el('text',{x:sx(r.need)+6,y:y+17,class:'v'},g,f0(r.need));
+    el('path',{d:barPath(x0,y+21,sx(r.hired)-x0,12),fill:'var(--neutral)'},g);el('text',{x:sx(r.hired)+6,y:y+31,class:'v'},g,f0(r.hired));
+    const hit=el('rect',{x:0,y:y,width:w,height:rh,class:'hit',tabindex:0,role:'button','aria-label':r.label+': needs '+f0(r.need)+', hired '+f0(r.hired)+' in FY2026. Select to filter.'},s);
+    hover(hit,r.tip);hit.addEventListener('click',()=>toggle(r.id));hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle(r.id);}});});
+}
+function buildWi(){
+  const t=S.trk;
+  $('wi').innerHTML=ST.map((r,i)=>`<label>${r[0]} <output id="wi-o${i}"></output><input type="range" min="0" max="${r[2+t][0]}" step="1" value="${planDay(t,i)}" data-i="${i}" aria-label="${r[0]}, days"></label>`).join('');
+}
+
 
 // ---------- svg helpers ----------
-const NS='http://www.w3.org/2000/svg';
+const NS='http://www.w3.org/2000/svg', DARKM=matchMedia('(prefers-color-scheme:dark)').matches;
 function el(tag, attrs, parent, text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e;}
 function svgIn(host,h){host.textContent='';const w=Math.max(280,host.getBoundingClientRect().width);const hd=host.closest('.card')&&host.closest('.card').querySelector('h2');const s=el('svg',{viewBox:`0 0 ${w} ${h}`,height:h,role:'group','aria-label':'Chart: '+(hd?hd.textContent:'')},host);return [s,w];}
 function barPath(x,y,w,h){const r=Math.min(4,w,h/2);return w<=0?'':`M${x},${y}h${w-r}a${r},${r} 0 0 1 ${r},${r}v${h-2*r}a${r},${r} 0 0 1 ${-r},${r}H${x}z`;}
@@ -350,7 +440,7 @@ function stacked(host, rows, keys, cols, names){
     const y=i*rh; let x=x0; el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r.n);
     keys.forEach((k,j)=>{const share=r.tot?r[k]/r.tot:0, bw=(x1-x0)*share;
       if(bw>0.5){const seg=el('rect',{x:x,y:y+6,width:Math.max(0,bw-2),height:rh-12,fill:cols[j]},s);
-        if(bw>34)el('text',{x:x+(bw-2)/2,y:y+rh/2+4,'text-anchor':'middle',style:'fill:'+(j===3?'#0b0b0b':'#fff')+';pointer-events:none'},s,pc(share,0));
+        if(bw>34)el('text',{x:x+(bw-2)/2,y:y+rh/2+4,'text-anchor':'middle',style:'fill:'+(DARKM?'#0b0b0b':'#fff')+';pointer-events:none'},s,pc(share,0));
         hover(seg,`<b>${r.n}</b>${names[j]}: ${f0(r[k])} (${pc(share)})<br>All separations: ${f0(r.tot)}`);}
       x+=bw;});
   });
@@ -362,7 +452,7 @@ function lineChart(host, labels, series, target){
   const all=series.flatMap(d=>d.v).concat(target), lo=Math.min(...all), hi=Math.max(...all), pad=(hi-lo)*.12||1, mn=lo-pad, mx=hi+pad;
   const sx=i=>x0+(x1-x0)*i/(labels.length-1), sy=v=>y1-(y1-y0)*(v-mn)/(mx-mn);
   const step=Math.pow(10,Math.floor(Math.log10((mx-mn)/4))), nice=[1,2,5,10].map(k=>k*step).find(k=>(mx-mn)/k<=5);
-  for(let v=Math.ceil(mn/nice)*nice; v<=mx; v+=nice){el('line',{x1:x0,x2:x1,y1:sy(v),y2:sy(v),stroke:'var(--grid)'},s);el('text',{x:x0-8,y:sy(v)+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,v>=1000?(v/1000).toFixed(nice<1000?1:0)+'K':f0(v));}
+  for(let v=Math.ceil(mn/nice)*nice; v<=mx; v+=nice){el('text',{x:x0-8,y:sy(v)+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,v>=1000?(v/1000).toFixed(nice<1000?1:0)+'K':f0(v));}
   const every=Math.ceil(labels.length/(w<520?4:7));
   labels.forEach((l,i)=>{if(i%every===0||i===labels.length-1)el('text',{x:sx(i),y:h-8,'text-anchor':i===0?'start':i===labels.length-1?'end':'middle'},s,l);});
   el('line',{x1:x0,x2:x1,y1:sy(target),y2:sy(target),stroke:'var(--axis)','stroke-width':2,'stroke-dasharray':'5 4'},s);
@@ -382,12 +472,12 @@ function stageChart(host,t){
   const rh=40,[s,w]=svgIn(host,ST.length*rh+6), lw=Math.min(190,w*.4), x0=lw+8, x1=w-44;
   const max=Math.max(...ST.map(r=>Math.max(r[2+t][0],r[1]))), sx=v=>x0+(x1-x0)*v/max;
   el('line',{x1:x0,x2:x0,y1:0,y2:ST.length*rh,stroke:'var(--axis)'},s);
-  ST.forEach((r,i)=>{const y=i*rh,cur=r[2+t][0],pl=cur-r[2+t][1];
+  ST.forEach((r,i)=>{const y=i*rh,cur=r[2+t][0],pl=planDay(t,i);
     el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r[0]);
     el('path',{d:barPath(x0,y+7,sx(cur)-x0,12),fill:'var(--s1)'},s);el('text',{x:sx(cur)+6,y:y+17,class:'v'},s,cur);
     el('path',{d:barPath(x0,y+21,sx(pl)-x0,12),fill:'var(--s2)'},s);el('text',{x:sx(pl)+6,y:y+31,class:'v'},s,pl);
     el('line',{x1:sx(r[1]),x2:sx(r[1]),y1:y+4,y2:y+36,stroke:'var(--ink)','stroke-width':2},s);
-    hover(el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s),`<b>${r[0]}</b>Today: ${cur} days<br>After plan: ${pl} days<br>OPM stage target: ${r[1]} days`);});
+    hover(el('rect',{x:0,y:y,width:w,height:rh,class:'hit'},s),`<b>${r[0]}</b>Today: ${cur} days<br>${S.wi[t]?'Your what-if':'After plan'}: ${pl} days<br>OPM stage target: ${r[1]} days`);});
 }
 
 // ---------- render ----------
@@ -430,6 +520,68 @@ function render(){
     M.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td><a class="dl" href="#drill-down" data-c="${c.ci}" title="Open drill-down">${c.n.replace('&','&amp;')}</a></td><td>${f0(c.start)}</td><td>${f0(c.target)}</td><td>${pc(c.rate)}</td><td>${f0(c.seps)}</td><td>${f0(c.eod)}</td><td>${f0(c.hired)}${c.eod*12/m>c.hired*1.5&&c.eod>0?' <span class="flag bad" title="Needs more than 1.5 times last year\'s hires">&#9650;</span>':''}</td><td>${f0(c.offers)}</td><td>${f0(c.eod/m)}</td><td>${c.tth} days</td><td class="t">${c.tth>80?`<span class="flag bad">&#9650; ${c.tth-80} over</span>`:'<span class="flag ok">&#10003; Meets</span>'}</td></tr>`).join('')+
     `<tr class="tot"><td>${S.sel.size?'Selected':'DHS total'}</td><td>${f0(start)}</td><td>${f0(target)}</td><td>${pc(seps/((start+target)/2)/(m/12))}</td><td>${f0(seps)}</td><td>${f0(eod)}</td><td>${f0(sum('hired'))}</td><td>${f0(off)}</td><td>${f0(eod/m)}</td><td>${eod?Math.round(tth)+' days':''}</td><td class="t"></td></tr></tbody></table>`;
 
+  // where to act
+  const sc0=SCN[S.scn];
+  const dR=M.reduce((a,c)=>a+c.seps,0)/M.reduce((a,c)=>a+(c.start+c.target)/2,0)/(m/12);
+  const AD=M.map(c=>({...c,...advise(c,dR)})), AA=AD.filter(inSel), needY=AA.reduce((a,c)=>a+c.need,0), hiredY=AA.reduce((a,c)=>a+c.hired,0);
+  const up=AA.filter(c=>c.cls==='bad'), dn=AA.filter(c=>c.st==='Capacity to spare');
+  $('w-need').textContent=f0(needY);$('w-need-n').textContent=S.scn+' scenario, '+f0(needY/12)+' a month';
+  $('w-hired').textContent=f0(hiredY);
+  $('w-up').textContent=up.length+' of '+AA.length;$('w-up-n').textContent=up.length?up.map(c=>c.n).join(', '):'None';
+  $('w-down').textContent=dn.length+' of '+AA.length;$('w-down-n').textContent=dn.length?dn.map(c=>c.n).join(', '):'None';
+  const tr=hiredY?needY/hiredY:0;
+  $('act-title').textContent=tr>=.8&&tr<=1.25&&up.length?'Last year\'s hiring ('+f0(hiredY)+') nearly matches the need ('+f0(needY)+'). The gap is where the hires land: '+up.length+' components must speed up'
+    :tr>1.25?'Hiring must rise to '+tr.toFixed(1)+' times last year\'s level: '+f0(needY)+' needed against '+f0(hiredY)+' hired':'Where to act';
+  const byR=[...AD].sort((a,b)=>b.r-a.r);
+  pairChart($('ch-act'),byR.map(c=>({id:c.id,label:c.n,need:Math.round(c.need),hired:c.hired,tip:`<b>${c.n}</b>Needed, yearly rate: ${f0(c.need)}<br>Hired FY2026: ${f0(c.hired)}<br>${c.eod?(c.hired?c.r.toFixed(1)+' times last year\'s pace':'No hires last year'):'No hires required'}`})));
+  $('tb-actn').innerHTML='<table><thead><tr><th scope="col">Component</th><th scope="col" class="t">Status</th><th scope="col">Need / hired</th><th scope="col">Monthly gap</th><th scope="col" class="t">Action</th></tr></thead><tbody>'+
+    byR.map(c=>`<tr class="${inSel(c)?'':'dim'}"><td>${c.n.replace('&','&amp;')}</td><td class="t" style="white-space:nowrap"><span class="flag ${c.cls}">${c.sym} ${c.st}</span></td><td>${c.eod&&c.hired?c.r.toFixed(1)+'x':'n/a'}</td><td>${c.eod?(c.need>c.hired?'+':'')+f0((c.need-c.hired)/12):'n/a'}</td><td class="t">${c.acts.join(' ')}</td></tr>`).join('')+'</tbody></table>';
+
+  // component brief
+  const bc=AD.find(c=>c.id===S.brief)||AD[0], grow=bc.target-bc.start, dateTxt=$('tgt').selectedOptions[0].textContent;
+  $('b-comp').value=bc.id;
+  $('b-title').textContent=bc.n+' hiring brief';
+  $('b-sub').textContent=S.scn+' scenario, '+(S.method==='tenure'?'tenure-based':'component-rate')+' attrition, to '+dateTxt+'. Workforce data through '+DHS.end+'.';
+  $('b-lead').textContent=bc.eod?`${bc.n} needs ${f0(bc.eod)} entries on duty by ${dateTxt} to reach ${f0(bc.target)} staff: ${grow>=0?f0(grow)+' for growth':'a planned reduction of '+f0(-grow)} and ${f0(bc.seps)} expected separations to replace. That is ${f0(bc.eod/m)} a month`+(bc.hired?`, ${bc.r.toFixed(1)} times the pace of FY2026, when it hired ${f0(bc.hired)}.`:'.')
+    :`${bc.n} needs no backfill by ${dateTxt}: its target of ${f0(bc.target)} is ${f0(-grow)} below the ${f0(bc.start)} on board, and ${f0(bc.seps)} expected separations do not close that gap.`;
+  $('b-start').textContent=f0(bc.start);$('b-start-n').textContent=DHS.end;
+  $('b-target').textContent=f0(bc.target);$('b-target-n').textContent=(grow>=0?'+':'')+f0(grow)+' vs. today';
+  $('b-seps').textContent=f0(bc.seps);$('b-seps-n').textContent=pc(bc.rate)+' a year, DHS '+pc(dR);
+  $('b-eod').textContent=f0(bc.eod);$('b-eod-n').textContent=f0(bc.eod/m)+' a month';
+  $('b-off').textContent=f0(bc.offers);$('b-off-n').textContent='After pre-start dropout';
+  $('b-tth').textContent=bc.tth+' days';$('b-tth-n').innerHTML=bc.tth>80?`<span class="flag bad">&#9650; ${bc.tth-80} over</span> 80 days`:'<span class="flag ok">&#10003; Meets</span> 80 days';
+  const bo=occHires([bc]).map((v,i)=>({id:i,label:DHS.occ[i],value:Math.round(v)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,6);
+  bo.forEach(r=>r.tip=`<b>${r.label}</b>${f0(r.value)} hires (${pc(bc.eod?r.value/bc.eod:0)} of the requirement)`);
+  if(bo.length)hbar($('b-occ'),bo,{fmt:f0,lw:250});else $('b-occ').textContent='No hires required.';
+  const why=[['Quit',bc.quit],['Retired',bc.ret],['Moved to another agency',bc.tr],['Terminated or appointment expired',bc.term],['Other',bc.oth]].map(([label,v],i)=>({id:i,label,value:v/bc.tot,tip:`<b>${label}</b>${f0(v)} of ${f0(bc.tot)} separations`}));
+  $('b-why-sub').innerHTML=f0(bc.tot)+' separations; '+pc(bc.early/bc.tot,0)+' had under 2 years of service.<span class="chip">OPM</span>';
+  hbar($('b-why'),why,{fmt:v=>pc(v,0),lw:230,max:.6});
+  const top1=bo[0]?'Recruit first for series '+bo[0].label+' ('+f0(bo[0].value)+' hires, '+pc(bc.eod?bo[0].value/bc.eod:0,0)+' of the need).':null;
+  const early=bc.early/bc.tot>.3?pc(bc.early/bc.tot,0)+' of leavers had under 2 years of service. Add first-year check-ins and review onboarding.':null;
+  $('b-acts').innerHTML=[...bc.acts,top1,early,'Plan for '+f0(bc.offers)+' tentative offers to land '+f0(bc.eod)+' starts.'].filter(x=>x&&(bc.eod||!/offers|Recruit/.test(x))).map(x=>'<li>'+x+'</li>').join('');
+
+  // executive summary
+  const bH=DHS.bench.find(b=>b.code==='HS'), bG=DHS.bench.find(b=>b.code==='ALL'), br=b=>b.tot/((b.e25+b.e26)/2), who=S.sel.size?'The selected components need':'DHS needs';
+  const topA=[...A].sort((a,b)=>rateOf(b)-rateOf(a))[0], surge=AA.filter(c=>c.eod&&c.hired).sort((a,b)=>b.r-a.r)[0], earlyTop=[...A].sort((a,b)=>b.early/b.tot-a.early/a.tot).slice(0,2);
+  const names=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];
+  $('x-sub').textContent=S.scn+' scenario, '+(S.method==='tenure'?'tenure-based':'component-rate')+' attrition, to '+dateTxt+'. '+$('selText').textContent+'.';
+  $('x-lead').textContent=eod?`${who} about ${f0(eod)} new staff on duty by ${dateTxt}. ${pc(Math.min(1,seps/eod),0)} of that replaces people expected to leave; net growth is ${f0(target-start)}.`:`${who} no new hires by ${dateTxt} at requested funding.`;
+  const P=[];
+  P.push(['The total is within reach.',`${f0(hiredY)} people were hired in FY2026; the need is ${f0(needY)} a year.`]);
+  if(up.length)P.push(['The gap is where the hires land.',`${names(up.map(c=>c.n))} must hire well above last year's pace.`+(dn.length?` ${names(dn.map(c=>c.n))} hired more than they now need.`:'')]);
+  if(surge&&surge.r>=1.5)P.push([surge.n+' is the largest stretch.',`It needs ${f0(surge.need)} hires a year and made ${f0(surge.hired)} in FY2026, ${surge.r.toFixed(1)} times the pace.`]);
+  if(bH&&bG&&!S.sel.size)P.push(['Attrition is near the federal norm.',`DHS lost ${pc(br(bH))} of staff in FY2026 against ${pc(br(bG))} government-wide. ${topA.n} is highest at ${pc(rateOf(topA))}.`]);
+  else P.push(['Attrition varies widely.',`${topA.n} is highest at ${pc(rateOf(topA))} in FY2026.`]);
+  if(eod)P.push(['Hiring takes too long.',`About ${Math.round(tth)} days weighted by need, against the 80-day standard. Law-enforcement vetting is the constraint: ${tthCur(2)} days today, ${tthPlan(2)} under the plan.`]);
+  if(base)P.push(['The estimate is most sensitive to '+big.label.split(',')[0].toLowerCase()+'.',`A ${big.label.includes('1%')?'1%':'10%'} move shifts tentative offers by about ${f0(Math.max(Math.abs(big.lo),Math.abs(big.hi)))}.`]);
+  $('x-pts').innerHTML=P.map(([b,t])=>`<li><strong>${b}</strong> ${t}</li>`).join('');
+  const Dn=[];
+  if(up.length)Dn.push(`Shift recruiting and HR capacity toward ${names(up.slice().sort((a,b)=>b.r-a.r).slice(0,3).map(c=>c.n))}.`);
+  Dn.push(`Start law-enforcement hiring pipelines ${Math.round((sc0.plan?tthPlan(2):tthCur(2))/30)} months ahead and approve parallel vetting steps.`);
+  Dn.push(`Fund first-two-year retention pilots at ${names(earlyTop.map(c=>c.n))}, where ${earlyTop.map(c=>pc(c.early/c.tot,0)).join(' and ')} of leavers had under 2 years of service.`);
+  Dn.push('Replace the assumed stage days with DHS time-to-hire records in the first 30 days.');
+  $('x-dec').innerHTML=Dn.map(x=>'<li>'+x+'</li>').join('');
+
   // attrition (actuals; respond to selection and the deferred-resignation switch, not the scenario)
   const aTot=A.reduce((a,c)=>a+c.tot-(S.exDrp?c.drp:0),0), aAvg=A.reduce((a,c)=>a+(c.e25+c.e26)/2,0), raw=A.reduce((a,c)=>a+c.tot,0);
   const dhsRate=C.reduce((a,c)=>a+c.tot-(S.exDrp?c.drp:0),0)/C.reduce((a,c)=>a+(c.e25+c.e26)/2,0);
@@ -458,6 +610,15 @@ function render(){
   const top=[...ST].sort((a,b)=>b[2+t][1]-a[2+t][1]);
   $('t-saved-n').textContent='Largest: '+top[0][0].toLowerCase()+' ('+top[0][2+t][1]+') and '+top[1][0].toLowerCase()+' ('+top[1][2+t][1]+')';
   stageChart($('ch-stage'),t);
+
+  // what-if on stage days
+  if($('wi').dataset.t!==String(t)){buildWi();$('wi').dataset.t=t;}
+  ST.forEach((r,i)=>{$('wi-o'+i).textContent=planDay(t,i)+' days';});
+  $('lg-plan').textContent=S.wi[t]?'Your what-if':'After plan';
+  const wiT=ST.reduce((a,_,i)=>a+planDay(t,i),0), tOf=c=>S.wi[c.trk]?ST.reduce((a,_,i)=>a+planDay(c.trk,i),0):c.tth;
+  const eodAll=M.reduce((a,c)=>a+c.eod,0), wW=eodAll?M.reduce((a,c)=>a+c.eod*tOf(c),0)/eodAll:0, wB=eodAll?M.reduce((a,c)=>a+c.eod*c.tth,0)/eodAll:0;
+  $('wi-title').textContent=S.wi[t]?TRK[t]+' in your what-if: '+wiT+' days'+(wiT>80?', '+(wiT-80)+' over the standard':', meets the standard'):'Test your own stage targets';
+  $('wi-out').innerHTML=`<strong>${TRK[t]}:</strong> ${wiT} days, ${wiT>80?`<span class="flag bad">&#9650; ${wiT-80} over</span>`:'<span class="flag ok">&#10003; meets</span>'} the 80-day standard (today ${cur}, plan ${pl}). <strong>DHS weighted by hires:</strong> ${Math.round(wW)} days against ${Math.round(wB)} in the ${S.scn} scenario. <strong>Components at or under 80 days:</strong> ${M.filter(c=>tOf(c)<=80).length} of ${M.length}.`;
   renderDrill();
   $('tb-act').innerHTML='<table><thead><tr><th scope="col">Stage</th><th scope="col">Saved</th><th scope="col" class="t">Action</th></tr></thead><tbody>'+top.filter(r=>r[2+t][1]>0).map(r=>`<tr><td>${r[0]}</td><td>${r[2+t][1]} days</td><td class="t">${r[5]}</td></tr>`).join('')+'</tbody></table>';
 }
@@ -481,7 +642,7 @@ function onboard(k,idx){const e=DHS.emp[k];if(!e)return 0;let t=0;for(const c in
 function vbar(host, labels, vals, o){
   const h=220,[s,w]=svgIn(host,h), x0=44, x1=w-8, y0=10, y1=h-26, max=Math.max(...vals)||1, bw=(x1-x0)/labels.length;
   const step=Math.pow(10,Math.floor(Math.log10(max/3||1))), nice=[1,2,5,10].map(k=>k*step).find(k=>max/k<=4)||step;
-  for(let v=0;v<=max;v+=nice){const y=y1-(y1-y0)*v/max;el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:v?'var(--grid)':'var(--axis)'},s);el('text',{x:x0-8,y:y+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,f0(v));}
+  for(let v=0;v<=max;v+=nice){const y=y1-(y1-y0)*v/max;if(!v)el('line',{x1:x0,x2:x1,y1:y,y2:y,stroke:'var(--axis)'},s);el('text',{x:x0-8,y:y+4,'text-anchor':'end',class:'v',style:'fill:var(--ink2)'},s,f0(v));}
   labels.forEach((l,i)=>{const x=x0+i*bw, bh=(y1-y0)*vals[i]/max, on=o.sel==null||o.sel===i, r=Math.min(4,bh,(bw-6)/2);
     if(bh>0)el('path',{d:`M${x+3},${y1}v${-(bh-r)}a${r},${r} 0 0 1 ${r},${-r}h${bw-6-2*r}a${r},${r} 0 0 1 ${r},${r}v${bh-r}z`,fill:'var(--s1)',opacity:on?1:.3},s);
     if(w>520||i%2===0)el('text',{x:x+bw/2,y:h-8,'text-anchor':'middle'},s,w>640?l:l.slice(0,3));
@@ -512,8 +673,8 @@ $('d-chips').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)retur
 $('tb-main').addEventListener('click',e=>{const a=e.target.closest('a.dl');if(a){D.comp=+a.dataset.c;D.f={};}});
 
 function route(){
-  const h=(location.hash||'#overview').slice(1), id=['overview','attrition','time-to-hire','drill-down'].includes(h)?h:'overview';
-  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));
+  const h=(location.hash||'#summary').slice(1), id=['summary','overview','where-to-act','attrition','time-to-hire','drill-down','brief'].includes(h)?h:'summary';
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));document.body.classList.toggle('brief',id==='brief');
   document.querySelectorAll('#tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   render();
 }
@@ -523,6 +684,11 @@ $('meth').addEventListener('click',e=>{if(e.target.dataset.v){S.method=e.target.
 $('tgt').addEventListener('change',e=>{S.months=+e.target.value;render();});
 $('drp').addEventListener('change',e=>{S.exDrp=e.target.checked;render();});
 $('clear').addEventListener('click',()=>{S.sel.clear();render();});
+$('wi').addEventListener('input',e=>{const i=e.target.dataset.i;if(i==null)return;const t=S.trk;if(!S.wi[t])S.wi[t]=ST.map((_,k)=>planDay(t,k));S.wi[t][+i]=+e.target.value;render();});
+$('wi-reset').addEventListener('click',()=>{delete S.wi[S.trk];$('wi').dataset.t='';render();});
+$('b-comp').innerHTML=C.map(c=>`<option value="${c.id}">${c.n.replace('&','&amp;')}</option>`).join('');
+$('b-comp').addEventListener('change',e=>{S.brief=e.target.value;render();});
+$('b-print').addEventListener('click',()=>print());
 addEventListener('hashchange',route);
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(render,120);});
 route();

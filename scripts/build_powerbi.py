@@ -440,8 +440,10 @@ def pages():
 
 THEME = {
     "name": "DHS Workforce Planning",
-    "dataColors": ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#7a5cd6", "#4a4a4a", "#9c9c9c"],
-    "background": "#ffffff", "foreground": "#191919", "tableAccent": "#257de0",
+    # DHS colour palette (dhs.gov colour-palette page); no grid lines on any chart
+    "dataColors": ["#005288", "#5e9732", "#0078ae", "#c41230", "#5a5b5d", "#003e67", "#8c8e90", "#b8cfde"],
+    "background": "#ffffff", "foreground": "#191919", "tableAccent": "#005288",
+    "visualStyles": {"*": {"*": {"categoryAxis": [{"gridlineShow": False}], "valueAxis": [{"gridlineShow": False}]}}},
     "textClasses": {"label": {"fontFace": "Segoe UI", "color": "#444444"}, "callout": {"fontFace": "Segoe UI Semibold", "color": "#191919"},
                     "title": {"fontFace": "Segoe UI Semibold", "color": "#191919"}},
 }
