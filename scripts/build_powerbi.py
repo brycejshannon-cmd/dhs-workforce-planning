@@ -234,6 +234,9 @@ MEASURES += [
       'RETURN IF ( HASONEVALUE ( Component[Component] ), SWITCH ( TRUE (), need = 0, "No backfill", r >= 3, UNICHAR ( 9650 ) & " Surge", '
       'r >= 1.5, UNICHAR ( 9650 ) & " Step up", r >= 2 / 3, UNICHAR ( 10003 ) & " Hold pace", UNICHAR ( 10003 ) & " Capacity to spare" ) )',
       None, "Where to act", "Surge at 3 times last year's hires or more, step up at 1.5 times, capacity to spare below two-thirds."),
+    m("Status colour",
+      "VAR need = [Required entries on duty]\nVAR r = " + R + "\n"
+      'RETURN SWITCH ( TRUE (), need = 0, "#5a5b5d", r >= 1.5, "#c41230", "#2e6b12" )', None, "Where to act", "Font colour for the status flag."),
     m("Action",
       "VAR need = [Required entries on duty]\nVAR r = " + R + "\nVAR days = [Time-to-hire (days)]\n"
       'VAR mainAct = SWITCH ( TRUE (), need = 0, "Funded positions are below on-board staff. Aim any hiring at local shortfalls.", '
@@ -352,7 +355,7 @@ def lit(v):
     return {"expr": {"Literal": {"Value": "'" + v.replace("'", "''") + "'"}}}
 
 
-def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, single_extra=None):
+def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, single_extra=None, bg=None):
     """roles: {role: [(entity, property, 'c'|'m')]}; sort: (entity, property, kind, direction 1 asc / 2 desc)"""
     _n[0] += 1
     name = f"v{_n[0]:03d}" + uuid.uuid5(uuid.NAMESPACE_URL, f"{NAME}{_n[0]}").hex[:12]
@@ -381,13 +384,16 @@ def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, s
         sv["prototypeQuery"] = pq
     if objects:
         sv["objects"] = objects
-    vc = {"background": [{"properties": {"show": lit(True)}}]}
+    vc = {"background": [{"properties": {"show": lit(True)}}],
+          "border": [{"properties": {"show": lit(True), "color": {"solid": {"color": lit("#b8cfde")}}, "radius": lit(4)}}]}
     if title:
-        vc["title"] = [{"properties": {"show": lit(True), "text": lit(title), "fontSize": lit(11), "fontColor": {"solid": {"color": lit("#191919")}}}}]
+        vc["title"] = [{"properties": {"show": lit(True), "text": lit(title), "fontSize": lit(11), "bold": lit(True), "fontColor": {"solid": {"color": lit("#003e67")}}}}]
     else:
         vc["title"] = [{"properties": {"show": lit(False)}}]
     if vtype == "textbox":
         vc = {"background": [{"properties": {"show": lit(False)}}], "title": [{"properties": {"show": lit(False)}}]}
+        if bg:
+            vc["background"] = [{"properties": {"show": lit(True), "color": {"solid": {"color": lit(bg)}}, "transparency": lit(0)}}]
     sv["vcObjects"] = vc
     if single_extra:
         sv.update(single_extra)
@@ -396,11 +402,11 @@ def visual(vtype, x, y, w, h, roles=None, title=None, sort=None, objects=None, s
     return {"x": x, "y": y, "z": _n[0] * 100, "width": w, "height": h, "config": json.dumps(cfg), "filters": "[]"}
 
 
-def text(x, y, w, h, runs):
+def text(x, y, w, h, runs, bg=None):
     """runs: list of paragraphs, each a list of (text, size, bold, color)"""
     paras = [{"textRuns": [{"value": t, "textStyle": {"fontSize": f"{s}pt", "fontWeight": "bold" if b else "normal", "color": c, "fontFamily": "Segoe UI"}}
                            for t, s, b, c in p]} for p in runs]
-    return visual("textbox", x, y, w, h, objects={"general": [{"properties": {"paragraphs": paras}}]})
+    return visual("textbox", x, y, w, h, objects={"general": [{"properties": {"paragraphs": paras}}]}, bg=bg)
 
 
 def M(p):
@@ -425,10 +431,13 @@ def slicer(x, y, w, h, entity, prop, title, select=None, single=False, dropdown=
     return visual("slicer", x, y, w, h, {"Values": [C(entity, prop)]}, title=title, objects=obj)
 
 
+BLUE, NAVY, LIGHT, RED = "#005288", "#003e67", "#0078ae", "#c41230"
+
+
 def card(x, y, w, h, measure, title):
     return visual("card", x, y, w, h, {"Values": [M(measure)]}, title=title,
                   objects={"categoryLabels": [{"properties": {"show": lit(False)}}],
-                           "labels": [{"properties": {"fontSize": lit(26), "labelDisplayUnits": lit(1)}}]})
+                           "labels": [{"properties": {"fontSize": lit(26), "labelDisplayUnits": lit(1), "color": {"solid": {"color": lit(BLUE)}}}}]})
 
 
 INK, MUTED = "#191919", "#666666"
@@ -436,8 +445,10 @@ FOOT = "Bryce Jacobs-Shannon. Independent analysis of public OPM and CRS data; n
 
 
 def header(title, sub, w=900):
-    return [text(24, 12, w, 70, [[(title, 20, True, INK)], [(sub, 10, False, MUTED)]]),
-            text(24, 690, 1232, 26, [[(FOOT, 8, False, MUTED)]])]
+    return [text(0, 0, 1280, 84, [[("", 8, False, "#ffffff")]], bg=BLUE),
+            text(0, 84, 1280, 5, [[("", 1, False, "#ffffff")]], bg=RED),
+            text(24, 10, w, 70, [[(title, 20, True, "#ffffff")], [(sub, 10, False, "#d6e3ec")]]),
+            text(24, 692, 1232, 26, [[(FOOT, 8, False, "#5a5b5d")]])]
 
 
 def pages():
@@ -454,7 +465,10 @@ def pages():
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
         visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
                M("Required entries on duty"), M("Hires FY2026 (actual)"), M("Tentative offers")]},
-               title="Requirement by component, with last year's actual hires for scale", objects=wrap),
+               title="Requirement by component, with last year's actual hires for scale",
+               objects={**wrap, "columnWidth": [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in {
+                   "Component.Component": 118, "Separations.On-board Sep 2026": 92, "Separations.Target Sep 2027": 92, "Separations.Expected separations": 96,
+                   "Separations.Required entries on duty": 100, "Separations.Hires FY2026 (actual)": 96, "Separations.Tentative offers": 92}.items()]}),
         text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
     ]
     roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations. Filter, expand a component for its occupations, and export from a visual's menu.") + [
@@ -487,11 +501,11 @@ def pages():
         visual("clusteredColumnChart", 436, 200, 404, 235, {"Category": [C("Tenure", "Tenure")], "Y": [M("Separations")]},
                title="By length of service", sort=("Tenure", "Tenure", "c", 1), objects=labels_on),
         visual("clusteredBarChart", 852, 200, 404, 235, {"Category": [C("Separation type", "Separation type")], "Y": [M("Separations")]},
-               title="By reason", sort=(MEASURE_TABLE, "Separations", "m", 2), objects=labels_on),
+               title="By reason", sort=(MEASURE_TABLE, "Separations", "m", 2), objects={**labels_on, "dataPoint": [{"properties": {"fill": {"solid": {"color": lit(LIGHT)}}}}]}),
         visual("clusteredColumnChart", 436, 447, 404, 235, {"Category": [C("Month", "Month")], "Y": [M("Separations")]},
                title="By month processed", sort=("Month", "Month", "c", 1)),
         visual("clusteredBarChart", 852, 447, 404, 235, {"Category": [C("Component", "Component")], "Y": [M("Attrition rate")]},
-               title="Attrition rate by component", sort=(MEASURE_TABLE, "Attrition rate", "m", 2), objects=labels_on),
+               title="Attrition rate by component", sort=(MEASURE_TABLE, "Attrition rate", "m", 2), objects={**labels_on, "dataPoint": [{"properties": {"fill": {"solid": {"color": lit("#5e9732")}}}}]}),
     ]
     tth = header("Time-to-hire against the 80-day standard", "Calendar days by stage, today and under the plan, against OPM's targets. Stage days are assumed.", 670) + [
         slicer(700, 14, 556, 62, "Track", "Track", "Hiring track", select="Standard GS", single=True),
@@ -514,6 +528,10 @@ def pages():
         visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
                title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),
     ]
+    status_col = {"properties": {"fontColor": {"solid": {"color": {"expr": {"Measure": {"Expression": {"SourceRef": {"Entity": MEASURE_TABLE}}, "Property": "Status colour"}}}}},
+                                 "bold": lit(True)},
+                  "selector": {"data": [{"dataViewWildcard": {"matchingOption": 1}}], "metadata": "Separations.Status"}}
+
     def widths(**kw):
         return [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in kw.items()]
     big = {"values": [{"properties": {"wordWrap": lit(True), "fontSize": lit(12)}}], "columnHeaders": [{"properties": {"wordWrap": lit(True)}}],
@@ -538,7 +556,7 @@ def pages():
                title="Hires needed against last year's hires", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2)),
         visual("tableEx", 476, 200, 780, 482, {"Values": [C("Component", "Component"), M("Status"), M("Hires needed vs FY2026 hires"), M("Monthly gap vs FY2026"), M("Action")]},
                title="What to do, by component", sort=(MEASURE_TABLE, "Hires needed vs FY2026 hires", "m", 2),
-               objects={**wrap, "total": [{"properties": {"totals": lit(False)}}], "columnWidth": widths(**{"Component.Component": 110, "Separations.Status": 120, "Separations.Hires needed vs FY2026 hires": 80,
+               objects={"values": wrap["values"] + [status_col], "columnHeaders": wrap["columnHeaders"], "total": [{"properties": {"totals": lit(False)}}], "columnWidth": widths(**{"Component.Component": 110, "Separations.Status": 120, "Separations.Hires needed vs FY2026 hires": 80,
                                                         "Separations.Monthly gap vs FY2026": 80, "Separations.Action": 350})}),
     ]
     brief = header("Component brief", "Pick one component. Export to PDF from the File menu.", 380) + [
@@ -556,15 +574,16 @@ def pages():
                title="Occupations losing the most people, FY2026", sort=(MEASURE_TABLE, "Separations", "m", 2),
                objects={"categoryAxis": [{"properties": {"maxMarginFactor": lit(45)}}]}),
         visual("clusteredBarChart", 646, 302, 610, 250, {"Category": [C("Separation type", "Separation type")], "Y": [M("Separations")]},
-               title="Why people left in FY2026", sort=(MEASURE_TABLE, "Separations", "m", 2), objects=labels_on),
+               title="Why people left in FY2026", sort=(MEASURE_TABLE, "Separations", "m", 2),
+               objects={**labels_on, "dataPoint": [{"properties": {"fill": {"solid": {"color": lit(LIGHT)}}}}]}),
         visual("tableEx", 24, 564, 1232, 118, {"Values": [C("Component", "Component"), M("Status"), M("Action")]}, title="Recommended action",
-               objects={**big, "columnWidth": widths(**{"Component.Component": 130, "Separations.Status": 150, "Separations.Action": 910})}),
+               objects={**big, "values": big["values"] + [status_col], "columnWidth": widths(**{"Component.Component": 130, "Separations.Status": 150, "Separations.Action": 910})}),
     ]
     out = []
     for i, (title, vs) in enumerate((("Summary", summary), ("Overview", overview), ("Where to act", act), ("Roster", roster), ("Attrition drill-down", attr),
                                      ("Time to hire", tth), ("Sensitivity and benchmark", checks), ("Component brief", brief))):
         out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
-                    "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#f3f2f1")}}, "transparency": lit(0)}}]}}),
+                    "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#eaf1f6")}}, "transparency": lit(0)}}]}}),
                     "filters": "[]", "visualContainers": vs})
     return out
 
@@ -573,8 +592,23 @@ THEME = {
     "name": "DHS Workforce Planning",
     # DHS colour palette (dhs.gov colour-palette page); no grid lines on any chart
     "dataColors": ["#005288", "#5e9732", "#0078ae", "#8c8e90", "#5a5b5d", "#003e67", "#b8cfde", "#c0c2c4"],
-    "background": "#ffffff", "foreground": "#191919", "tableAccent": "#005288",
-    "visualStyles": {"*": {"*": {"categoryAxis": [{"gridlineShow": False}], "valueAxis": [{"gridlineShow": False}]}}},
+    "background": "#ffffff", "tableAccent": "#005288",
+    "foreground": "#003e67", "foregroundNeutralSecondary": "#5a5b5d", "backgroundLight": "#eaf1f6", "backgroundNeutral": "#b8cfde",
+    "visualStyles": {
+        "*": {"*": {"categoryAxis": [{"gridlineShow": False}], "valueAxis": [{"gridlineShow": False}]}},
+        "tableEx": {"*": {
+            "columnHeaders": [{"backColor": {"solid": {"color": "#005288"}}, "fontColor": {"solid": {"color": "#ffffff"}}, "bold": True}],
+            "values": [{"fontColorPrimary": {"solid": {"color": "#191919"}}, "fontColorSecondary": {"solid": {"color": "#191919"}},
+                        "backColorPrimary": {"solid": {"color": "#ffffff"}}, "backColorSecondary": {"solid": {"color": "#eaf1f6"}}}],
+            "total": [{"fontColor": {"solid": {"color": "#003e67"}}, "backColor": {"solid": {"color": "#d6e3ec"}}}],
+            "grid": [{"gridVertical": False, "gridHorizontalColor": {"solid": {"color": "#d6e3ec"}}, "outlineColor": {"solid": {"color": "#005288"}}}]}},
+        "pivotTable": {"*": {
+            "columnHeaders": [{"backColor": {"solid": {"color": "#005288"}}, "fontColor": {"solid": {"color": "#ffffff"}}, "bold": True}],
+            "rowHeaders": [{"fontColor": {"solid": {"color": "#003e67"}}, "bold": True}],
+            "values": [{"fontColorPrimary": {"solid": {"color": "#191919"}}, "fontColorSecondary": {"solid": {"color": "#191919"}},
+                        "backColorSecondary": {"solid": {"color": "#eaf1f6"}}}]}},
+        "slicer": {"*": {"items": [{"fontColor": {"solid": {"color": "#003e67"}}, "background": {"solid": {"color": "#ffffff"}}}]}},
+    },
     "textClasses": {"label": {"fontFace": "Segoe UI", "color": "#444444"}, "callout": {"fontFace": "Segoe UI Semibold", "color": "#191919"},
                     "title": {"fontFace": "Segoe UI Semibold", "color": "#191919"}},
 }

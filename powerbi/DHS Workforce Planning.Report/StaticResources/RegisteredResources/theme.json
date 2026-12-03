@@ -11,8 +11,11 @@
     "#c0c2c4"
   ],
   "background": "#ffffff",
-  "foreground": "#191919",
   "tableAccent": "#005288",
+  "foreground": "#003e67",
+  "foregroundNeutralSecondary": "#5a5b5d",
+  "backgroundLight": "#eaf1f6",
+  "backgroundNeutral": "#b8cfde",
   "visualStyles": {
     "*": {
       "*": {
@@ -24,6 +27,144 @@
         "valueAxis": [
           {
             "gridlineShow": false
+          }
+        ]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [
+          {
+            "backColor": {
+              "solid": {
+                "color": "#005288"
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": "#ffffff"
+              }
+            },
+            "bold": true
+          }
+        ],
+        "values": [
+          {
+            "fontColorPrimary": {
+              "solid": {
+                "color": "#191919"
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": "#191919"
+              }
+            },
+            "backColorPrimary": {
+              "solid": {
+                "color": "#ffffff"
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": "#eaf1f6"
+              }
+            }
+          }
+        ],
+        "total": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#003e67"
+              }
+            },
+            "backColor": {
+              "solid": {
+                "color": "#d6e3ec"
+              }
+            }
+          }
+        ],
+        "grid": [
+          {
+            "gridVertical": false,
+            "gridHorizontalColor": {
+              "solid": {
+                "color": "#d6e3ec"
+              }
+            },
+            "outlineColor": {
+              "solid": {
+                "color": "#005288"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "pivotTable": {
+      "*": {
+        "columnHeaders": [
+          {
+            "backColor": {
+              "solid": {
+                "color": "#005288"
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": "#ffffff"
+              }
+            },
+            "bold": true
+          }
+        ],
+        "rowHeaders": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#003e67"
+              }
+            },
+            "bold": true
+          }
+        ],
+        "values": [
+          {
+            "fontColorPrimary": {
+              "solid": {
+                "color": "#191919"
+              }
+            },
+            "fontColorSecondary": {
+              "solid": {
+                "color": "#191919"
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": "#eaf1f6"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#003e67"
+              }
+            },
+            "background": {
+              "solid": {
+                "color": "#ffffff"
+              }
+            }
           }
         ]
       }
