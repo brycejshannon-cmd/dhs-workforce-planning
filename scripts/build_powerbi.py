@@ -214,6 +214,9 @@ MEASURES = [
     m("Headcount", "SUM ( 'On-board'[Count] )", "#,0", "Roster", "On-board employees at September 30, 2026, from OPM's Employment file."),
     m("Separations as % of headcount", "DIVIDE ( [Separations], [Headcount] )", "0.0%", "Roster",
       "FY2026 separations divided by September 2026 headcount in the same filter."),
+    m("Occupational series", "DISTINCTCOUNT ( 'On-board'[OccupationId] )", "#,0", "Roster", "Occupational series with at least one employee on board."),
+    m("Headcount under one year", "CALCULATE ( [Headcount], Tenure[TenureId] = 0 )", "#,0", "Roster"),
+    m("Headcount share under one year", "DIVIDE ( [Headcount under one year], [Headcount] )", "0.0%", "Roster"),
     m("Share of headcount", "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )", "0.0%", "Roster"),
 ]
 R = "DIVIDE ( [Required entries on duty], [Hires FY2026 (actual)] )"
@@ -464,30 +467,29 @@ def pages():
         visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
         visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
-               M("Required entries on duty"), M("Hires FY2026 (actual)"), M("Tentative offers")]},
-               title="Requirement by component, with last year's actual hires for scale",
+               M("Required entries on duty"), M("Tentative offers")]},
+               title="Requirement by component",
                objects={**wrap, "columnWidth": [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in {
-                   "Component.Component": 118, "Separations.On-board Sep 2026": 92, "Separations.Target Sep 2027": 92, "Separations.Expected separations": 96,
-                   "Separations.Required entries on duty": 100, "Separations.Hires FY2026 (actual)": 96, "Separations.Tentative offers": 92}.items()]}),
+                   "Component.Component": 140, "Separations.On-board Sep 2026": 108, "Separations.Target Sep 2027": 108, "Separations.Expected separations": 112,
+                   "Separations.Required entries on duty": 116, "Separations.Tentative offers": 108}.items()]}),
         text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
     ]
-    roster = header("Workforce roster, September 2026", "On-board headcount and FY2026 separations. Filter, expand a component for its occupations, and export from a visual's menu.") + [
+    roster = header("Workforce roster, September 2026", "On-board headcount by component, occupation, length of service and age. Expand a component for its occupations; export from a visual's menu.") + [
         slicer(24, 92, 296, 62, "Component", "Component", "Component", dropdown=True),
         slicer(336, 92, 296, 62, "Occupation", "Occupation", "Occupational series", dropdown=True),
         slicer(648, 92, 296, 62, "Tenure", "Tenure", "Length of service", dropdown=True),
         slicer(960, 92, 296, 62, "Age", "Age", "Age", dropdown=True),
         card(24, 166, 296, 90, "Headcount", "On board, September 2026"),
-        card(336, 166, 296, 90, "Separations", "Separations, FY2026"),
-        card(648, 166, 296, 90, "Separations as % of headcount", "Separations as % of headcount"),
-        card(960, 166, 296, 90, "Share under one year", "Leavers with under one year of service"),
+        card(336, 166, 296, 90, "Occupational series", "Occupational series on board"),
+        card(648, 166, 296, 90, "Headcount under one year", "With under one year of service"),
+        card(960, 166, 296, 90, "Headcount share under one year", "Share with under one year of service"),
         visual("pivotTable", 24, 268, 640, 414, {"Rows": [C("Component", "Component"), C("Occupation", "Occupation")], "Columns": [C("Tenure", "Tenure")],
                "Values": [M("Headcount")]}, title="Headcount by component and length of service",
                objects={"rowHeaders": [{"properties": {"showExpandCollapseButtons": lit(True)}}]}),
-        visual("tableEx", 676, 268, 580, 414, {"Values": [C("Occupation", "Occupation"), M("Headcount"), M("Separations"), M("Separations as % of headcount"),
-               M("Share under one year")]}, title="By occupational series", sort=(MEASURE_TABLE, "Headcount", "m", 2),
+        visual("tableEx", 676, 268, 580, 414, {"Values": [C("Occupation", "Occupation"), M("Headcount"), M("Share of headcount"), M("Headcount share under one year")]}, title="Headcount by occupational series", sort=(MEASURE_TABLE, "Headcount", "m", 2),
                objects={**wrap, "columnWidth": [{"properties": {"value": lit(190)}, "selector": {"metadata": "Occupation.Occupation"}},
-                   {"properties": {"value": lit(95)}, "selector": {"metadata": "Separations.Separations as % of headcount"}},
-                   {"properties": {"value": lit(90)}, "selector": {"metadata": "Separations.Share under one year"}}]}),
+                   {"properties": {"value": lit(110)}, "selector": {"metadata": "Separations.Share of headcount"}},
+                   {"properties": {"value": lit(130)}, "selector": {"metadata": "Separations.Headcount share under one year"}}]}),
     ]
     attr = header("Attrition drill-down, FY2026", "DHS separations from OPM's record-level files, October 2025 to September 2026. Select any bar to filter the others; Ctrl+click to add.") + [
         slicer(940, 14, 316, 62, "Component", "Component", "Component", dropdown=True),

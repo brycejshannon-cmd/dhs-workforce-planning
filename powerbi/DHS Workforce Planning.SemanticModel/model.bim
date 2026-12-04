@@ -592,6 +592,25 @@
             "description": "FY2026 separations divided by September 2026 headcount in the same filter."
           },
           {
+            "name": "Occupational series",
+            "expression": "DISTINCTCOUNT ( 'On-board'[OccupationId] )",
+            "formatString": "#,0",
+            "displayFolder": "Roster",
+            "description": "Occupational series with at least one employee on board."
+          },
+          {
+            "name": "Headcount under one year",
+            "expression": "CALCULATE ( [Headcount], Tenure[TenureId] = 0 )",
+            "formatString": "#,0",
+            "displayFolder": "Roster"
+          },
+          {
+            "name": "Headcount share under one year",
+            "expression": "DIVIDE ( [Headcount under one year], [Headcount] )",
+            "formatString": "0.0%",
+            "displayFolder": "Roster"
+          },
+          {
             "name": "Share of headcount",
             "expression": "DIVIDE ( [Headcount], CALCULATE ( [Headcount], ALLSELECTED () ) )",
             "formatString": "0.0%",
