@@ -363,10 +363,10 @@ MEASURES += [
       "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\n"
       "VAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\n"
       "VAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\n"
-      'RETURN "Trained on FY2025 and tested on FY2026, a year it had not seen, the Poisson regression found " & FORMAT ( [Model riskiest tenth], "0%" ) '
-      '& " of leavers in the tenth of staff it ranked riskiest, against " & FORMAT ( [Benchmark riskiest tenth], "0%" ) & " for the component rate the report uses. '
-      'It ranks who is likely to leave better than it predicts the total: " & ' + N0("p") + ' & " predicted against " & ' + N0("a") + ' & " actual, " & FORMAT ( DIVIDE ( p - a, a ), "+0.0%;-0.0%" ) '
-      '& ". Most of that miss is " & wn & " (" & ' + N0("wp") + ' & " predicted, " & ' + N0("wa") + ' & " actual); the other components together were " '
+      'RETURN "Trained on FY2025 and tested on FY2026, the Poisson regression found " & FORMAT ( [Model riskiest tenth], "0%" ) '
+      '& " of leavers in the tenth of staff it ranked riskiest, against " & FORMAT ( [Benchmark riskiest tenth], "0%" ) & " for the component rate. '
+      'It ranks risk better than it predicts the total: " & FORMAT ( DIVIDE ( p - a, a ), "+0.0%;-0.0%" ) '
+      '& " off, mostly at " & wn & " (" & ' + N0("wp") + ' & " predicted, " & ' + N0("wa") + ' & " actual); the other components together were " '
       '& FORMAT ( DIVIDE ( ( p - wp ) - ( a - wa ), a - wa ), "+0.0%;-0.0%" ) & " off."',
       None, PM),
 ]
@@ -683,7 +683,7 @@ def pages():
                objects={**wrap, "total": [{"properties": {"totals": lit(False)}}],
                         "columnWidth": widths(**{"Model test.Method": 150, "Separations.Variation explained": 74, "Separations.Leavers in riskiest tenth": 82, "Separations.Error on DHS total": 70})}),
         visual("clusteredColumnChart", 432, 496, 412, 186, {"Category": [C("Model risk group", "Tenth")], "Y": [M("Predicted rate"), M("Actual rate")]},
-               title="Predicted and actual rate by tenth of staff, lowest risk to highest", sort=("Model risk group", "Tenth", "c", 1),
+               title="Predicted and actual rate, by tenth of staff", sort=("Model risk group", "Tenth", "c", 1),
                objects={"categoryAxis": [{"properties": {"axisType": lit("Categorical")}}]}),
         visual("tableEx", 856, 300, 400, 382, {"Values": [C("Model component", "Component"), M("Model predicted FY2026"), M("Model actual FY2026"), M("Model error"), M("Model forecast FY2027")]},
                title="By component: FY2026 test and FY2027 forecast", sort=(MEASURE_TABLE, "Model actual FY2026", "m", 2),
