@@ -740,7 +740,7 @@
             "expression": "SUM ( 'Model component'[Forecast] )",
             "formatString": "#,0",
             "displayFolder": "Predictive model",
-            "description": "Model refitted on FY2026 and applied to staff on board in September 2026."
+            "description": "Model refitted on its most recent years and applied to staff on board in September 2026."
           },
           {
             "name": "Model forecast rate",
@@ -753,7 +753,7 @@
             "expression": "SUM ( 'Model test'[D2] )",
             "formatString": "0%",
             "displayFolder": "Predictive model",
-            "description": "Share of deviance explained on the FY2026 test year."
+            "description": "Out of sample: share of deviance explained on the test year, which was not used in training."
           },
           {
             "name": "Leavers in riskiest tenth",
@@ -808,7 +808,7 @@
           },
           {
             "name": "Model lead",
-            "expression": "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\nVAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\nVAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\nRETURN \"Trained on FY2025 and tested on FY2026, the Poisson regression found \" & FORMAT ( [Model riskiest tenth], \"0%\" ) & \" of leavers in the tenth of staff it ranked riskiest, against \" & FORMAT ( [Benchmark riskiest tenth], \"0%\" ) & \" for the component rate. It ranks risk better than it predicts the total: \" & FORMAT ( DIVIDE ( p - a, a ), \"+0.0%;-0.0%\" ) & \" off, mostly at \" & wn & \" (\" & FORMAT ( wp, \"#,0\" ) & \" predicted, \" & FORMAT ( wa, \"#,0\" ) & \" actual); the other components together were \" & FORMAT ( DIVIDE ( ( p - wp ) - ( a - wa ), a - wa ), \"+0.0%;-0.0%\" ) & \" off.\"",
+            "expression": "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\nVAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\nVAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\nRETURN \"Trained on FY2024 and FY2025 and tested on FY2026, the Poisson regression found \" & FORMAT ( [Model riskiest tenth], \"0%\" ) & \" of leavers in the tenth of staff it ranked riskiest, against \" & FORMAT ( [Benchmark riskiest tenth], \"0%\" ) & \" for the component rate. It ranks risk better than it predicts the total: \" & FORMAT ( DIVIDE ( p - a, a ), \"+0.0%;-0.0%\" ) & \" off, mostly at \" & wn & \" (\" & FORMAT ( wp, \"#,0\" ) & \" predicted, \" & FORMAT ( wa, \"#,0\" ) & \" actual); the other components together were \" & FORMAT ( DIVIDE ( ( p - wp ) - ( a - wa ), a - wa ), \"+0.0%;-0.0%\" ) & \" off.\"",
             "displayFolder": "Predictive model"
           }
         ]
