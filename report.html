@@ -279,8 +279,12 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2 id="m-comp-t">By component</h2><p class="sub" id="m-comp-s"></p><div class="tw" id="m-comp"></div></div>
     <div class="card c6"><h2>How it was built</h2><p class="sub" id="m-how-s"></p>
       <h3 class="h3">1. Which variables earn their place</h3><div class="tw" id="m-sel"></div>
-      <h3 class="h3" id="m-win-h">2. How much history to learn from</h3><p class="sub" id="m-win-s"></p><div class="tw" id="m-win"></div>
-      <h3 class="h3" id="m-of-h">3. Checking for overfitting</h3><p class="sub" id="m-of-s"></p><div class="tw" id="m-of"></div></div>
+      <h3 class="h3">2. Checking for overfitting</h3><p class="sub" id="m-of-s"></p><div class="tw" id="m-of"></div></div>
+
+    <div class="card c12" id="m-hist-card"><h2>Did more history help?</h2><p class="sub" id="m-hist-s"></p>
+      <div class="grid" style="margin-top:8px"><div class="c6"><h3 class="h3">One year against more history, on the same test</h3><div class="tw" id="m-hist"></div>
+        <h3 class="h3">Choosing the window</h3><p class="sub" id="m-win-s"></p><div class="tw" id="m-win"></div></div>
+      <div class="c6"><h3 class="h3">DHS separation rate by year</h3><p class="sub">Separations over average headcount, deferred resignations left out.</p><div class="tw" id="m-years"></div></div></div></div>
 
     <div class="card c12"><h2>Limits</h2><ul class="acts" id="m-lim"></ul></div>
   </section>
@@ -728,7 +732,7 @@ function renderModel(){
   const TY=m.trainYears||[m.trainYear], AY=m.availableYears||TY, yl=l=>l.length===1?'FY'+l[0]:l.length===2?`FY${l[0]} and FY${l[1]}`:`FY${l[0]} to FY${l[l.length-1]}`, tl=yl(TY);
   $('m-lead').textContent=`Trained on ${tl} and tested on ${ty}, a year it had not seen, the ${short[m.pick]} model found ${pc(P.lift10,0)} of leavers in the tenth of staff it ranked riskiest, against ${pc(R.rate.lift10,0)} for the component rate the report uses. It is better at saying who is likely to leave than how many: its ${ty} total was ${sg(P.totalErr)} off, the component rate ${sg(R.rate.totalErr)}.`;
   $('m-k1-l').textContent='Expected separations, '+sy;$('m-k1').textContent=f0(F.total);
-  $('m-k1-n').innerHTML=`${pc(F.rate)} of ${f0(F.people)} on board; excludes deferred resignations<span class="chip">model</span>`;
+  $('m-k1-n').innerHTML=`${pc(F.rate)} of ${f0(F.people)} on board; excludes deferred resignations. Treat as a low estimate: the model was ${pc(Math.abs(P.totalErr))} ${P.totalErr<0?'low':'high'} on ${ty}<span class="chip">model</span>`;
   $('m-k2').textContent=pc(P.lift10,0);$('m-k2-n').innerHTML=`${ty} test. ${(P.lift10/0.1).toFixed(1)} times what chance would find (10%); the component rate found ${pc(R.rate.lift10,0)}<span class="chip">test</span>`;
   $('m-k3').textContent=pc(P.d2,0);$('m-k3-n').innerHTML=`Out of sample: deviance explained on ${ty}, a year not used in training; component rate ${pc(R.rate.d2,0)}<span class="chip">test</span>`;
   $('m-k4').textContent=sg(P.totalErr);$('m-k4-n').innerHTML=`${f0(P.total)} predicted, ${f0(m.n.testLeavers)} actual in ${ty}<span class="chip">test</span>`;
@@ -746,7 +750,7 @@ function renderModel(){
   hbar($('m-rr'),rr.map((r,i)=>({id:i,label:r.level,value:r.ratio,color:r.ratio>=1?'var(--s1)':'var(--neutral)',tip:`<b>${r.var}: ${r.level}</b>${r.ratio.toFixed(2)} times the reference rate<br>${f0(r.n)} staff in training data`})),{fmt:v=>v.toFixed(2)+'x',lw:190,ref:{value:1,label:'1.0 = reference'}});
 
   $('m-risk-t').textContent='Groups with the highest predicted rates, '+sy;
-  $('m-risk-s').innerHTML=`Model refitted on ${ty} and applied to staff on board in ${DHS.end}. Groups of 100 or more, by predicted rate. The rate is separations over headcount, so it can pass 100% where people join and leave within the year.<span class="chip">model</span>`;
+  $('m-risk-s').innerHTML=`Model refitted on ${yl(m.finalYears||[m.testYear])} and applied to staff on board in ${DHS.end}. Groups of 100 or more, by predicted rate. The rate is separations over headcount, so it can pass 100% where people join and leave within the year.<span class="chip">model</span>`;
   $('m-risk').innerHTML='<table><thead><tr><th scope="col" class="t">Component</th><th scope="col" class="t">Occupation</th><th scope="col" class="t">Service</th><th scope="col">On board</th><th scope="col">Expected separations</th><th scope="col">Rate</th></tr></thead><tbody>'+
     F.riskiest.slice(0,10).map(r=>`<tr><td class="t">${r.c.replace('&','&amp;')}</td><td class="t">${r.o.replace('&','&amp;')}</td><td class="t">${r.s}</td><td>${f0(r.n)}</td><td>${f0(r.exp)}</td><td>${pc(r.rate,0)}</td></tr>`).join('')+'</tbody></table>';
 
@@ -760,22 +764,32 @@ function renderModel(){
   $('m-sel').innerHTML='<table><thead><tr><th scope="col" class="t">Variable, in the order added</th><th scope="col">Improvement in held-out fit</th><th scope="col" class="t">Decision</th></tr></thead><tbody>'+
     m.selection.map(r=>`<tr><td class="t">${r.var}</td><td>${r.gain==null?'start':sg(r.gain)}</td><td class="t">${r.cut?'Cut: under 0.2%':'Kept'}</td></tr>`).join('')+'</tbody></table>';
   $('m-how-s').textContent=`Every choice below was made inside the training years, ${yl(AY)}. ${AY.length>=3?'Variables were scored by leaving out one whole year at a time, so a variable is kept only if it helps predict a year the model has not seen.':'Variables were scored with five-fold cross-validation.'} ${ty} played no part in any of them.`;
-  $('m-win-h').hidden=!m.windowGrid;$('m-of-h').textContent=(m.windowGrid?'3':'2')+'. Checking for overfitting';
-  if(m.windowGrid){const W=m.windowGrid, vy=Object.keys(W[0].byYear), wl=k=>k==='all'?'Every earlier year':k===1?'1 year before':k+' years before';
-    const ys=m.years||[], lo=ys.length?ys.reduce((a,b)=>b.rate<a.rate?b:a):null, hi=ys.length?ys.reduce((a,b)=>b.rate>a.rate?b:a):null;
-    $('m-win-s').textContent=`A tuning choice like any other. For each of ${yl(vy.map(Number))}, the model was fitted on the years before it and scored on that year; the window with the lowest average error was used. The windows are close, and none removes the swing in the total: the DHS rate itself moved between ${lo?pc(lo.rate)+' (FY'+lo.fy+')':''} and ${hi?pc(hi.rate)+' (FY'+hi.fy+')':''} over these years.`;
+  const H=m.single; $('m-hist-card').hidden=!H;
+  if(H){const HG=H.results.glm, act=m.actualByComp, tot=o=>Object.values(o).reduce((a,b)=>a+b,0);
+    const w=Object.keys(act).reduce((a,c)=>Math.abs(P.byComp[c]-act[c])>Math.abs(P.byComp[a]-act[a])?c:a), ex=bc=>(tot(bc)-bc[w])/(tot(act)-act[w])-1;
+    const ys=m.years, lo=ys.reduce((a,b)=>b.rate<a.rate?b:a), hi=ys.reduce((a,b)=>b.rate>a.rate?b:a), worse=Math.abs(R.glm.totalErr)>Math.abs(HG.totalErr);
+    $('m-hist-s').textContent=`The first version of this model learned from FY${H.trainYear} alone. This version was given the years from FY${AY[0]} and chose its own window, ${tl}. Ranking improved a little and the department total got ${worse?'worse':'better'}. The reason is in the last table below: the DHS rate swung between ${pc(lo.rate)} in FY${lo.fy} and ${pc(hi.rate)} in FY${hi.fy}, and a low year in the training window pulls every predicted rate down. A model of group rates says where separations concentrate; it does not forecast a department-wide swing, which is why the hiring requirement uses explicit scenarios. Finer data would help the ranking: a person identifier, entry-on-duty date, location and pay, none of which the public files carry.`;
+    const row=(l,a,b)=>`<tr><td class="t">${l}</td><td>${a}</td><td>${b}</td></tr>`;
+    $('m-hist').innerHTML=`<table><thead><tr><th scope="col" class="t">${ty} test, Poisson regression</th><th scope="col">FY${H.trainYear} only (first version)</th><th scope="col">${tl} (this model)</th></tr></thead><tbody>`+
+      row('Leavers found in riskiest tenth',pc(HG.lift10,0),pc(R.glm.lift10,0))+row('Variation explained, out of sample',pc(HG.d2,0),pc(R.glm.d2,0))+
+      row('Error on DHS total',sg(HG.totalErr),sg(R.glm.totalErr))+row(`Error on total without ${w}`,sg(ex(HG.byComp)),sg(ex(R.glm.byComp)))+
+      row(`${sy} forecast`,f0(H.forecast.total),m.pick==='glm'?f0(F.total):'n/a')+'</tbody></table>';
+    const W=m.windowGrid, vy=Object.keys(W[0].byYear), wl=k=>k==='all'?'Every earlier year':k===1?'1 year before':k+' years before';
+    $('m-win-s').textContent=`A tuning choice like any other. For each of ${yl(vy.map(Number))}, the regression was fitted on the years before it and scored on that year. The window with the lowest average error was used. The options are nearly tied, and each misses some year's total badly.`;
     $('m-win').innerHTML='<table><thead><tr><th scope="col" class="t">Trained on</th><th scope="col">Average error (deviance)</th>'+vy.map(y=>`<th scope="col">Total error, FY${y}</th>`).join('')+'</tr></thead><tbody>'+
-      W.map(r=>`<tr${r.k===m.window?' class="tot"':''}><td class="t">${wl(r.k)}${r.k===m.window?' (used)':''}</td><td>${r.dev.toFixed(4)}</td>${vy.map(y=>`<td>${sg(r.totalErr[y])}</td>`).join('')}</tr>`).join('')+'</tbody></table>';}
+      W.map(r=>`<tr${r.k===m.window?' class="tot"':''}><td class="t">${wl(r.k)}${r.k===m.window?' (chosen)':''}</td><td>${r.dev.toFixed(4)}</td>${vy.map(y=>`<td>${sg(r.totalErr[y])}</td>`).join('')}</tr>`).join('')+'</tbody></table>';
+    $('m-years').innerHTML='<table><thead><tr><th scope="col" class="t">Fiscal year</th><th scope="col">Average headcount</th><th scope="col">Separations</th><th scope="col">Rate</th><th scope="col" class="t">Used for</th></tr></thead><tbody>'+
+      ys.map(y=>`<tr><td class="t">FY${y.fy}</td><td>${f0(y.people)}</td><td>${f0(y.seps)}</td><td>${pc(y.rate)}</td><td class="t">${y.fy===m.testYear?'Test':TY.includes(y.fy)?'Training':'Variable selection and window choice'}</td></tr>`).join('')+'</tbody></table>';}
   const O=m.overfit;
   $('m-of-s').textContent=`Deviance is the error measure; lower is better. A model that scores far better on the data it was fitted to than on held-out data has memorised noise. The untuned model shows what that looks like. Tuning tried ${m.gbmTried} settings.`;
   $('m-of').innerHTML=`<table><thead><tr><th scope="col" class="t">Model</th><th scope="col">Fitted data</th><th scope="col">Cross-validation</th><th scope="col">${ty} test</th></tr></thead><tbody>`+
     ['glm','gbm','loose'].map(k=>`<tr${k===m.pick?' class="tot"':''}><td class="t">${nm[k]}</td><td>${dv(O[k].train)}</td><td>${dv(O[k].cv)}</td><td>${dv(O[k].test)}</td></tr>`).join('')+'</tbody></table>';
   $('m-lim').innerHTML=[
-    `<b>Groups, not people.</b> OPM's public files have no person identifier, so the model predicts a rate for each of ${f0(m.n.trainSeg)} groups. It cannot say which individual will leave.`,
+    `<b>Groups, not people.</b> OPM's public files have no person identifier, so the model predicts a rate for each of about ${f0(m.n.testSeg)} groups of staff. It cannot say which individual will leave.`,
     (()=>{const cs=Object.keys(m.actualByComp),w=cs.reduce((a,c)=>Math.abs(P.byComp[c]-m.actualByComp[c])>Math.abs(P.byComp[a]-m.actualByComp[a])?c:a,cs[0]),
       rp=P.total-P.byComp[w],ra=m.n.testLeavers-m.actualByComp[w];
-      return `<b>It cannot see a change in conditions.</b> The largest miss is ${w}: the model predicted ${f0(P.byComp[w])} separations there and ${f0(m.actualByComp[w])} happened, in a year when ${w} changed in ways its history did not show. Across the other ${cs.length-1} components the total was ${sg(rp/ra-1)} off. More history steadies the rates for each group; it does not predict a department-wide swing from one year to the next.`;})(),
-    ...(m.availableYears?[`<b>${ty} is no longer an untouched test.</b> The first version learned from FY${m.trainYear} alone. After its ${ty} result was seen, the training history was extended to ${yl(AY)}. Every choice is still made by rule inside the training years, but the test year has now been looked at twice, so its scores may flatter the model slightly. The next clean test is ${sy}.`]:[]),
+      return `<b>It cannot see a change in conditions.</b> The largest miss is ${w}: the model predicted ${f0(P.byComp[w])} separations there and ${f0(m.actualByComp[w])} happened, in a year when ${w} changed in ways its history did not show. Across the other ${cs.length-1} components the total was ${sg(rp/ra-1)} off. More history does not fix this, as the comparison above shows.`;})(),
+    ...(m.single?[`<b>${ty} is no longer an untouched test.</b> The first version learned from FY${m.single.trainYear} alone. After its ${ty} result was seen, the model was given more history. Every choice is still made by rule inside the training years, but the test year has now been looked at twice. The next clean test is ${sy}.`]:[]),
     `<b>Headcount is an input.</b> The test uses each group's actual average headcount for ${ty}. The ${sy} forecast holds headcount at ${DHS.end}, so it does not include extra separations from people hired during the year.`,
     `<b>Deferred resignations are left out</b> of training and testing as a one-off programme (${f0(m.n.drpTest)} in ${ty}).`,
     `<b>Withheld and unstable fields.</b> OPM redacts duty station and pay for most law-enforcement staff, so location and salary could not be used. Appointment type was dropped because about 12,000 FEMA staff moved from non-permanent to permanent between snapshots.`,

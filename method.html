@@ -66,13 +66,15 @@
 <h2>Predictive attrition model</h2>
 <p>A separate model on the <a href="report.html#model">Predictive model</a> page predicts the separation rate of each group of staff. It does not feed the hiring requirement; it is shown alongside it. The code is <code>scripts/attrition_model.py</code>.</p>
 <ul>
-<li><strong>Data:</strong> OPM September employment snapshots for 2024, 2025 and 2026 and monthly separations for FY2025 and FY2026, record level. The files have no person identifier, so staff are grouped by component, occupation, length of service, age, grade, schedule and retirement eligibility.</li>
+<li><strong>Data:</strong> OPM September employment snapshots for 2019 to 2026 and monthly separations for FY2020 to FY2026, record level. The files have no person identifier, so staff are grouped by component, occupation, length of service, age, grade, schedule, veteran status and retirement eligibility.</li>
 <li><strong>Target:</strong> separations in a fiscal year over the group's average headcount across the opening and closing snapshots. Deferred resignations are excluded as a one-off programme.</li>
 <li><strong>Models:</strong> a Poisson regression, which gives rate ratios that can be read and explained, and gradient-boosted trees as a challenger. The simpler model is used unless the challenger is more than 10% better on held-out error.</li>
-<li><strong>Variable selection:</strong> forward selection on five-fold cross-validation within the training year. A variable is kept only if it improves held-out fit by 0.2% or more. Supervisory status, veteran status, appointment type and education were cut.</li>
-<li><strong>Tuning:</strong> the penalty for the regression and 16 random settings for the trees, both scored by cross-validation on the training year.</li>
-<li><strong>Test:</strong> trained on FY2025, scored once on FY2026. An untuned tree model is reported next to the tuned one to show what overfitting looks like.</li>
-<li><strong>Limits:</strong> one training year; groups, not people; headcount is taken as given; OPM length of service is creditable service, so a new hire with prior federal or military time can look long-serving. The model ranks risk better than it predicts the department total.</li>
+<li><strong>Variable selection:</strong> forward selection across FY2020 to FY2025, scored by leaving out one whole year at a time. A variable is kept only if it improves the fit on the year left out by 0.2% or more. Appointment type, supervisory status and education were cut.</li>
+<li><strong>How much history:</strong> treated as a tuning choice. For each of FY2023, FY2024 and FY2025 the regression was fitted on the one, two, three or all years before it and scored on that year. Two years had the lowest average error, so the model learns from FY2024 and FY2025.</li>
+<li><strong>Tuning:</strong> the penalty for the regression and 16 random settings for the trees, both scored by cross-validation inside the training years.</li>
+<li><strong>Test:</strong> scored on FY2026. An untuned tree model is reported next to the tuned one to show what overfitting looks like.</li>
+<li><strong>What it found:</strong> the model ranks risk well and predicts the department total poorly. The DHS separation rate moved between 7.3% and 9.7% a year over the period, and no window of history predicts that swing. The first version learned from FY2025 alone; adding FY2024, a low year, improved ranking slightly and made the total worse. Both results are on the page.</li>
+<li><strong>Limits:</strong> groups, not people; headcount is taken as given; OPM length of service is creditable service, so a new hire with prior federal or military time can look long-serving; FY2026 was scored once before the history was extended, so it is no longer an untouched test.</li>
 </ul>
 
 <h2>Scenarios</h2>

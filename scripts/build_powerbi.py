@@ -343,14 +343,21 @@ MEASURES += [
       None, "Component brief"),
 ]
 PM = "Predictive model"
+def _model_labels():
+    t = open(os.path.join(ROOT, "data", "attrition-model.js"), encoding="utf-8").read()
+    d = json.loads(t[t.index("{"):t.rindex("}") + 1])
+    ys = d.get("trainYears") or [d["trainYear"]]
+    lab = "FY%d" % ys[0] if len(ys) == 1 else "FY%d and FY%d" % tuple(ys) if len(ys) == 2 else "FY%d to FY%d" % (ys[0], ys[-1])
+    return lab, "FY%d" % d["testYear"], "FY%d" % d["scoreYear"], d["results"][d["pick"]]["lift10"] / 0.10
+TRAIN_LBL, TEST_LBL, SCORE_LBL, LIFT_X = _model_labels()
 PCT1 = "+0.0%;-0.0%;0.0%"
 MEASURES += [
     m("Model predicted FY2026", "SUM ( 'Model component'[Predicted] )", "#,0", PM, "Separations the chosen model predicted for the FY2026 test year."),
     m("Model actual FY2026", "SUM ( 'Model component'[Actual] )", "#,0", PM, "Actual FY2026 separations, excluding deferred resignations."),
     m("Model error", "DIVIDE ( [Model predicted FY2026] - [Model actual FY2026], [Model actual FY2026] )", PCT1, PM),
-    m("Model forecast FY2027", "SUM ( 'Model component'[Forecast] )", "#,0", PM, "Model refitted on FY2026 and applied to staff on board in September 2026."),
+    m("Model forecast FY2027", "SUM ( 'Model component'[Forecast] )", "#,0", PM, "Model refitted on its most recent years and applied to staff on board in September 2026."),
     m("Model forecast rate", "DIVIDE ( [Model forecast FY2027], SUM ( 'Model component'[OnBoard] ) )", "0.0%", PM),
-    m("Variation explained", "SUM ( 'Model test'[D2] )", "0%", PM, "Share of deviance explained on the FY2026 test year."),
+    m("Variation explained", "SUM ( 'Model test'[D2] )", "0%", PM, "Out of sample: share of deviance explained on the test year, which was not used in training."),
     m("Leavers in riskiest tenth", "SUM ( 'Model test'[Lift10] )", "0%", PM, "Share of FY2026 leavers found in the tenth of staff the method ranked riskiest. Chance would find 10%."),
     m("Error on DHS total", "SUM ( 'Model test'[TotalErr] )", PCT1, PM),
     m("Error across components", "SUM ( 'Model test'[CompErr] )", "0%", PM, "Absolute error summed across components, as a share of actual separations."),
@@ -363,7 +370,7 @@ MEASURES += [
       "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\n"
       "VAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\n"
       "VAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\n"
-      'RETURN "Trained on FY2025 and tested on FY2026, the Poisson regression found " & FORMAT ( [Model riskiest tenth], "0%" ) '
+      'RETURN "Trained on ' + TRAIN_LBL + ' and tested on ' + TEST_LBL + ', the Poisson regression found " & FORMAT ( [Model riskiest tenth], "0%" ) '
       '& " of leavers in the tenth of staff it ranked riskiest, against " & FORMAT ( [Benchmark riskiest tenth], "0%" ) & " for the component rate. '
       'It ranks risk better than it predicts the total: " & FORMAT ( DIVIDE ( p - a, a ), "+0.0%;-0.0%" ) '
       '& " off, mostly at " & wn & " (" & ' + N0("wp") + ' & " predicted, " & ' + N0("wa") + ' & " actual); the other components together were " '
@@ -672,14 +679,14 @@ def pages():
     predict = header("Predictive attrition model", "Separation rate by group of staff, from OPM record-level files. Separate from the scenario model: the Method and Scenario choices do not change it.") + [
         visual("tableEx", 24, 92, 1232, 96, {"Values": [M("Model lead")]}, objects={**big, "columnWidth": widths(**{"Separations.Model lead": 1190})}),
         card(24, 198, 296, 92, "Model forecast FY2027", "Expected separations, FY2027 (model)"),
-        card(336, 198, 296, 92, "Model riskiest tenth", "Leavers found in riskiest tenth of staff"),
+        card(336, 198, 296, 92, "Model riskiest tenth", "Leavers in riskiest tenth (%.1f times chance)" % LIFT_X),
         card(648, 198, 296, 92, "Benchmark riskiest tenth", "Same test, component rate (benchmark)"),
         card(960, 198, 296, 92, "Model error", "Error on the DHS total, FY2026 test"),
         visual("clusteredBarChart", 24, 300, 396, 382, {"Category": [C("Model ratio", "Group")], "Y": [M("Rate ratio")]},
                title="What raises or lowers the rate (1.0 = reference group)", sort=(MEASURE_TABLE, "Rate ratio", "m", 2),
                objects={**labels_on, "categoryAxis": [{"properties": {"maxMarginFactor": lit(45)}}]}),
         visual("tableEx", 432, 300, 412, 186, {"Values": [C("Model test", "Method"), M("Variation explained"), M("Leavers in riskiest tenth"), M("Error on DHS total")]},
-               title="Tested on FY2026, a year the models had not seen", sort=("Model test", "Method", "c", 1),
+               title="Out-of-sample test on " + TEST_LBL + " (variation explained is deviance)", sort=("Model test", "Method", "c", 1),
                objects={**wrap, "total": [{"properties": {"totals": lit(False)}}],
                         "columnWidth": widths(**{"Model test.Method": 150, "Separations.Variation explained": 74, "Separations.Leavers in riskiest tenth": 82, "Separations.Error on DHS total": 70})}),
         visual("clusteredColumnChart", 432, 496, 412, 186, {"Category": [C("Model risk group", "Tenth")], "Y": [M("Predicted rate"), M("Actual rate")]},
