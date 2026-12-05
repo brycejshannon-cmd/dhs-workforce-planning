@@ -714,6 +714,102 @@
             "name": "Brief lead",
             "expression": "VAR need = [Required entries on duty]\nVAR g = [Net growth]\nVAR hired = [Hires FY2026 (actual)]\nVAR nm = SELECTEDVALUE ( Component[Component] )\nRETURN IF ( NOT HASONEVALUE ( Component[Component] ), \"Select one component.\", IF ( need = 0, nm & \" needs no backfill by September 30, 2027: its target of \" & FORMAT ( [Target Sep 2027], \"#,0\" ) & \" is below the \" & FORMAT ( [On-board Sep 2026], \"#,0\" ) & \" on board, and \" & FORMAT ( [Expected separations], \"#,0\" ) & \" expected separations do not close that gap.\", nm & \" needs \" & FORMAT ( need, \"#,0\" ) & \" entries on duty by September 30, 2027 to reach \" & FORMAT ( [Target Sep 2027], \"#,0\" ) & \" staff: \" & IF ( g >= 0, FORMAT ( g, \"#,0\" ) & \" for growth\", \"a planned reduction of \" & FORMAT ( - g, \"#,0\" ) ) & \" and \" & FORMAT ( [Expected separations], \"#,0\" ) & \" expected separations to replace. That is \" & FORMAT ( need / 12, \"#,0\" ) & \" a month, \" & FORMAT ( DIVIDE ( need, hired ), \"0.0\" ) & \" times the pace of FY2026, when it hired \" & FORMAT ( hired, \"#,0\" ) & \".\" ) )",
             "displayFolder": "Component brief"
+          },
+          {
+            "name": "Model predicted FY2026",
+            "expression": "SUM ( 'Model component'[Predicted] )",
+            "formatString": "#,0",
+            "displayFolder": "Predictive model",
+            "description": "Separations the chosen model predicted for the FY2026 test year."
+          },
+          {
+            "name": "Model actual FY2026",
+            "expression": "SUM ( 'Model component'[Actual] )",
+            "formatString": "#,0",
+            "displayFolder": "Predictive model",
+            "description": "Actual FY2026 separations, excluding deferred resignations."
+          },
+          {
+            "name": "Model error",
+            "expression": "DIVIDE ( [Model predicted FY2026] - [Model actual FY2026], [Model actual FY2026] )",
+            "formatString": "+0.0%;-0.0%;0.0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Model forecast FY2027",
+            "expression": "SUM ( 'Model component'[Forecast] )",
+            "formatString": "#,0",
+            "displayFolder": "Predictive model",
+            "description": "Model refitted on FY2026 and applied to staff on board in September 2026."
+          },
+          {
+            "name": "Model forecast rate",
+            "expression": "DIVIDE ( [Model forecast FY2027], SUM ( 'Model component'[OnBoard] ) )",
+            "formatString": "0.0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Variation explained",
+            "expression": "SUM ( 'Model test'[D2] )",
+            "formatString": "0%",
+            "displayFolder": "Predictive model",
+            "description": "Share of deviance explained on the FY2026 test year."
+          },
+          {
+            "name": "Leavers in riskiest tenth",
+            "expression": "SUM ( 'Model test'[Lift10] )",
+            "formatString": "0%",
+            "displayFolder": "Predictive model",
+            "description": "Share of FY2026 leavers found in the tenth of staff the method ranked riskiest. Chance would find 10%."
+          },
+          {
+            "name": "Error on DHS total",
+            "expression": "SUM ( 'Model test'[TotalErr] )",
+            "formatString": "+0.0%;-0.0%;0.0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Error across components",
+            "expression": "SUM ( 'Model test'[CompErr] )",
+            "formatString": "0%",
+            "displayFolder": "Predictive model",
+            "description": "Absolute error summed across components, as a share of actual separations."
+          },
+          {
+            "name": "Model riskiest tenth",
+            "expression": "CALCULATE ( SUM ( 'Model test'[Lift10] ), ALL ( 'Model test' ), 'Model test'[Chosen] = 1 )",
+            "formatString": "0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Benchmark riskiest tenth",
+            "expression": "CALCULATE ( SUM ( 'Model test'[Lift10] ), ALL ( 'Model test' ), 'Model test'[MethodId] = 0 )",
+            "formatString": "0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Rate ratio",
+            "expression": "SUM ( 'Model ratio'[Ratio] )",
+            "formatString": "0.00\"x\"",
+            "displayFolder": "Predictive model",
+            "description": "Separation rate relative to the reference group, other variables held fixed."
+          },
+          {
+            "name": "Predicted rate",
+            "expression": "SUM ( 'Model risk group'[Predicted] )",
+            "formatString": "0.0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Actual rate",
+            "expression": "SUM ( 'Model risk group'[Actual] )",
+            "formatString": "0.0%",
+            "displayFolder": "Predictive model"
+          },
+          {
+            "name": "Model lead",
+            "expression": "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\nVAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\nVAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\nRETURN \"Trained on FY2025 and tested on FY2026, a year it had not seen, the Poisson regression found \" & FORMAT ( [Model riskiest tenth], \"0%\" ) & \" of leavers in the tenth of staff it ranked riskiest, against \" & FORMAT ( [Benchmark riskiest tenth], \"0%\" ) & \" for the component rate the report uses. It ranks who is likely to leave better than it predicts the total: \" & FORMAT ( p, \"#,0\" ) & \" predicted against \" & FORMAT ( a, \"#,0\" ) & \" actual, \" & FORMAT ( DIVIDE ( p - a, a ), \"+0.0%;-0.0%\" ) & \". Most of that miss is \" & wn & \" (\" & FORMAT ( wp, \"#,0\" ) & \" predicted, \" & FORMAT ( wa, \"#,0\" ) & \" actual); the other components together were \" & FORMAT ( DIVIDE ( ( p - wp ) - ( a - wa ), a - wa ), \"+0.0%;-0.0%\" ) & \" off.\"",
+            "displayFolder": "Predictive model"
           }
         ]
       },
@@ -1144,6 +1240,218 @@
                 "    Source = Csv.Document(Web.Contents(BaseUrl & \"stage.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
                 "    Typed = Table.TransformColumnTypes(Headers, {{\"StageId\", Int64.Type}, {\"Stage\", type text}, {\"TrackId\", Int64.Type}, {\"OpmTarget\", Int64.Type}, {\"TodayDays\", Int64.Type}, {\"DaysSaved\", Int64.Type}, {\"Action\", type text}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Model test",
+        "columns": [
+          {
+            "name": "MethodId",
+            "dataType": "int64",
+            "sourceColumn": "MethodId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Method",
+            "dataType": "string",
+            "sourceColumn": "Method",
+            "summarizeBy": "none",
+            "sortByColumn": "MethodId"
+          },
+          {
+            "name": "Chosen",
+            "dataType": "int64",
+            "sourceColumn": "Chosen",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "D2",
+            "dataType": "double",
+            "sourceColumn": "D2",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Lift10",
+            "dataType": "double",
+            "sourceColumn": "Lift10",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "TotalErr",
+            "dataType": "double",
+            "sourceColumn": "TotalErr",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "CompErr",
+            "dataType": "double",
+            "sourceColumn": "CompErr",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Model test",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"model_test.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"MethodId\", Int64.Type}, {\"Method\", type text}, {\"Chosen\", Int64.Type}, {\"D2\", type number}, {\"Lift10\", type number}, {\"TotalErr\", type number}, {\"CompErr\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Model ratio",
+        "columns": [
+          {
+            "name": "RatioId",
+            "dataType": "int64",
+            "sourceColumn": "RatioId",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Group",
+            "dataType": "string",
+            "sourceColumn": "Group",
+            "summarizeBy": "none",
+            "sortByColumn": "RatioId"
+          },
+          {
+            "name": "Ratio",
+            "dataType": "double",
+            "sourceColumn": "Ratio",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Model ratio",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"model_ratio.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"RatioId\", Int64.Type}, {\"Group\", type text}, {\"Ratio\", type number}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Model component",
+        "columns": [
+          {
+            "name": "Component",
+            "dataType": "string",
+            "sourceColumn": "Component",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Predicted",
+            "dataType": "int64",
+            "sourceColumn": "Predicted",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Actual",
+            "dataType": "int64",
+            "sourceColumn": "Actual",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Forecast",
+            "dataType": "int64",
+            "sourceColumn": "Forecast",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "OnBoard",
+            "dataType": "int64",
+            "sourceColumn": "OnBoard",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Model component",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"model_component.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Component\", type text}, {\"Predicted\", Int64.Type}, {\"Actual\", Int64.Type}, {\"Forecast\", Int64.Type}, {\"OnBoard\", Int64.Type}})",
+                "in",
+                "    Typed"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Model risk group",
+        "columns": [
+          {
+            "name": "Tenth",
+            "dataType": "int64",
+            "sourceColumn": "Tenth",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Predicted",
+            "dataType": "double",
+            "sourceColumn": "Predicted",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Actual",
+            "dataType": "double",
+            "sourceColumn": "Actual",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Model risk group",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Csv.Document(Web.Contents(BaseUrl & \"model_decile.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
+                "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Tenth\", Int64.Type}, {\"Predicted\", type number}, {\"Actual\", type number}})",
                 "in",
                 "    Typed"
               ]

@@ -986,6 +986,135 @@
           "filters": "[]"
         }
       ]
+    },
+    {
+      "name": "ReportSection8",
+      "displayName": "Predictive model",
+      "displayOption": 1,
+      "width": 1280,
+      "height": 720,
+      "ordinal": 8,
+      "config": "{\"objects\": {\"background\": [{\"properties\": {\"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#eaf1f6'\"}}}}}, \"transparency\": {\"expr\": {\"Literal\": {\"Value\": \"0D\"}}}}}]}}",
+      "filters": "[]",
+      "visualContainers": [
+        {
+          "x": 0,
+          "y": 0,
+          "z": 9800,
+          "width": 1280,
+          "height": 84,
+          "config": "{\"name\": \"v09805a5dd59de18\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 0, \"y\": 0, \"z\": 9800, \"width\": 1280, \"height\": 84}}], \"singleVisual\": {\"visualType\": \"textbox\", \"objects\": {\"general\": [{\"properties\": {\"paragraphs\": [{\"textRuns\": [{\"value\": \"\", \"textStyle\": {\"fontSize\": \"8pt\", \"fontWeight\": \"normal\", \"color\": \"#ffffff\", \"fontFamily\": \"Segoe UI\"}}]}]}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#005288'\"}}}}}, \"transparency\": {\"expr\": {\"Literal\": {\"Value\": \"0D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 0,
+          "y": 84,
+          "z": 9900,
+          "width": 1280,
+          "height": 5,
+          "config": "{\"name\": \"v099d4fc7eed0b42\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 0, \"y\": 84, \"z\": 9900, \"width\": 1280, \"height\": 5}}], \"singleVisual\": {\"visualType\": \"textbox\", \"objects\": {\"general\": [{\"properties\": {\"paragraphs\": [{\"textRuns\": [{\"value\": \"\", \"textStyle\": {\"fontSize\": \"1pt\", \"fontWeight\": \"normal\", \"color\": \"#ffffff\", \"fontFamily\": \"Segoe UI\"}}]}]}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#c41230'\"}}}}}, \"transparency\": {\"expr\": {\"Literal\": {\"Value\": \"0D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 24,
+          "y": 10,
+          "z": 10000,
+          "width": 900,
+          "height": 70,
+          "config": "{\"name\": \"v100cfa7b1211635\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 24, \"y\": 10, \"z\": 10000, \"width\": 900, \"height\": 70}}], \"singleVisual\": {\"visualType\": \"textbox\", \"objects\": {\"general\": [{\"properties\": {\"paragraphs\": [{\"textRuns\": [{\"value\": \"Predictive attrition model\", \"textStyle\": {\"fontSize\": \"20pt\", \"fontWeight\": \"bold\", \"color\": \"#ffffff\", \"fontFamily\": \"Segoe UI\"}}]}, {\"textRuns\": [{\"value\": \"Separation rate by group of staff, from OPM record-level files. Separate from the scenario model: the Method and Scenario choices do not change it.\", \"textStyle\": {\"fontSize\": \"10pt\", \"fontWeight\": \"normal\", \"color\": \"#d6e3ec\", \"fontFamily\": \"Segoe UI\"}}]}]}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 24,
+          "y": 692,
+          "z": 10100,
+          "width": 1232,
+          "height": 26,
+          "config": "{\"name\": \"v1016393c4b6da3d\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 24, \"y\": 692, \"z\": 10100, \"width\": 1232, \"height\": 26}}], \"singleVisual\": {\"visualType\": \"textbox\", \"objects\": {\"general\": [{\"properties\": {\"paragraphs\": [{\"textRuns\": [{\"value\": \"Bryce Jacobs-Shannon. Independent analysis of public OPM and CRS data; not an official DHS product. Stage days, dropout rates and retention effects are illustrative assumptions.\", \"textStyle\": {\"fontSize\": \"8pt\", \"fontWeight\": \"normal\", \"color\": \"#5a5b5d\", \"fontFamily\": \"Segoe UI\"}}]}]}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 24,
+          "y": 92,
+          "z": 10200,
+          "width": 1232,
+          "height": 96,
+          "config": "{\"name\": \"v102f12c190b8bd0\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 24, \"y\": 92, \"z\": 10200, \"width\": 1232, \"height\": 96}}], \"singleVisual\": {\"visualType\": \"tableEx\", \"projections\": {\"Values\": [{\"queryRef\": \"Separations.Model lead\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Model lead\"}, \"Name\": \"Separations.Model lead\"}]}, \"objects\": {\"values\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"12D\"}}}}}], \"columnHeaders\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"total\": [{\"properties\": {\"totals\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"columnWidth\": [{\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"1190D\"}}}}, \"selector\": {\"metadata\": \"Separations.Model lead\"}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 24,
+          "y": 198,
+          "z": 10300,
+          "width": 296,
+          "height": 92,
+          "config": "{\"name\": \"v10352d3529d771d\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 24, \"y\": 198, \"z\": 10300, \"width\": 296, \"height\": 92}}], \"singleVisual\": {\"visualType\": \"card\", \"projections\": {\"Values\": [{\"queryRef\": \"Separations.Model forecast FY2027\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Model forecast FY2027\"}, \"Name\": \"Separations.Model forecast FY2027\"}]}, \"objects\": {\"categoryLabels\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"labels\": [{\"properties\": {\"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"26D\"}}}, \"labelDisplayUnits\": {\"expr\": {\"Literal\": {\"Value\": \"1D\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#005288'\"}}}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Expected separations, FY2027 (model)'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 336,
+          "y": 198,
+          "z": 10400,
+          "width": 296,
+          "height": 92,
+          "config": "{\"name\": \"v1046886e316b37f\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 336, \"y\": 198, \"z\": 10400, \"width\": 296, \"height\": 92}}], \"singleVisual\": {\"visualType\": \"card\", \"projections\": {\"Values\": [{\"queryRef\": \"Separations.Model riskiest tenth\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Model riskiest tenth\"}, \"Name\": \"Separations.Model riskiest tenth\"}]}, \"objects\": {\"categoryLabels\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"labels\": [{\"properties\": {\"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"26D\"}}}, \"labelDisplayUnits\": {\"expr\": {\"Literal\": {\"Value\": \"1D\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#005288'\"}}}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Leavers found in riskiest tenth of staff'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 648,
+          "y": 198,
+          "z": 10500,
+          "width": 296,
+          "height": 92,
+          "config": "{\"name\": \"v105686b4ddb2632\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 648, \"y\": 198, \"z\": 10500, \"width\": 296, \"height\": 92}}], \"singleVisual\": {\"visualType\": \"card\", \"projections\": {\"Values\": [{\"queryRef\": \"Separations.Benchmark riskiest tenth\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Benchmark riskiest tenth\"}, \"Name\": \"Separations.Benchmark riskiest tenth\"}]}, \"objects\": {\"categoryLabels\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"labels\": [{\"properties\": {\"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"26D\"}}}, \"labelDisplayUnits\": {\"expr\": {\"Literal\": {\"Value\": \"1D\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#005288'\"}}}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Same test, component rate (benchmark)'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 960,
+          "y": 198,
+          "z": 10600,
+          "width": 296,
+          "height": 92,
+          "config": "{\"name\": \"v106bea8e72dcc1e\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 960, \"y\": 198, \"z\": 10600, \"width\": 296, \"height\": 92}}], \"singleVisual\": {\"visualType\": \"card\", \"projections\": {\"Values\": [{\"queryRef\": \"Separations.Model error\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Model error\"}, \"Name\": \"Separations.Model error\"}]}, \"objects\": {\"categoryLabels\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"labels\": [{\"properties\": {\"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"26D\"}}}, \"labelDisplayUnits\": {\"expr\": {\"Literal\": {\"Value\": \"1D\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#005288'\"}}}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Error on the DHS total, FY2026 test'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 24,
+          "y": 300,
+          "z": 10700,
+          "width": 396,
+          "height": 382,
+          "config": "{\"name\": \"v1073c5155876034\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 24, \"y\": 300, \"z\": 10700, \"width\": 396, \"height\": 382}}], \"singleVisual\": {\"visualType\": \"clusteredBarChart\", \"projections\": {\"Category\": [{\"queryRef\": \"Model ratio.Group\"}], \"Y\": [{\"queryRef\": \"Separations.Rate ratio\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Model ratio\", \"Type\": 0}, {\"Name\": \"t1\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Group\"}, \"Name\": \"Model ratio.Group\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Rate ratio\"}, \"Name\": \"Separations.Rate ratio\"}], \"OrderBy\": [{\"Direction\": 2, \"Expression\": {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Rate ratio\"}}}]}, \"objects\": {\"labels\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"labelDisplayUnits\": {\"expr\": {\"Literal\": {\"Value\": \"1D\"}}}}}], \"categoryAxis\": [{\"properties\": {\"maxMarginFactor\": {\"expr\": {\"Literal\": {\"Value\": \"45D\"}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'What raises or lowers the rate (1.0 = reference group)'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 432,
+          "y": 300,
+          "z": 10800,
+          "width": 412,
+          "height": 186,
+          "config": "{\"name\": \"v108242224ceb439\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 432, \"y\": 300, \"z\": 10800, \"width\": 412, \"height\": 186}}], \"singleVisual\": {\"visualType\": \"tableEx\", \"projections\": {\"Values\": [{\"queryRef\": \"Model test.Method\"}, {\"queryRef\": \"Separations.Variation explained\"}, {\"queryRef\": \"Separations.Leavers in riskiest tenth\"}, {\"queryRef\": \"Separations.Error on DHS total\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Model test\", \"Type\": 0}, {\"Name\": \"t1\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Method\"}, \"Name\": \"Model test.Method\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Variation explained\"}, \"Name\": \"Separations.Variation explained\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Leavers in riskiest tenth\"}, \"Name\": \"Separations.Leavers in riskiest tenth\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Error on DHS total\"}, \"Name\": \"Separations.Error on DHS total\"}], \"OrderBy\": [{\"Direction\": 1, \"Expression\": {\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Method\"}}}]}, \"objects\": {\"values\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"columnHeaders\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"total\": [{\"properties\": {\"totals\": {\"expr\": {\"Literal\": {\"Value\": \"false\"}}}}}], \"columnWidth\": [{\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"150D\"}}}}, \"selector\": {\"metadata\": \"Model test.Method\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"74D\"}}}}, \"selector\": {\"metadata\": \"Separations.Variation explained\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"82D\"}}}}, \"selector\": {\"metadata\": \"Separations.Leavers in riskiest tenth\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"70D\"}}}}, \"selector\": {\"metadata\": \"Separations.Error on DHS total\"}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Tested on FY2026, a year the models had not seen'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 432,
+          "y": 496,
+          "z": 10900,
+          "width": 412,
+          "height": 186,
+          "config": "{\"name\": \"v1099e1e25e06a17\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 432, \"y\": 496, \"z\": 10900, \"width\": 412, \"height\": 186}}], \"singleVisual\": {\"visualType\": \"clusteredColumnChart\", \"projections\": {\"Category\": [{\"queryRef\": \"Model risk group.Tenth\"}], \"Y\": [{\"queryRef\": \"Separations.Predicted rate\"}, {\"queryRef\": \"Separations.Actual rate\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Model risk group\", \"Type\": 0}, {\"Name\": \"t1\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Tenth\"}, \"Name\": \"Model risk group.Tenth\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Predicted rate\"}, \"Name\": \"Separations.Predicted rate\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Actual rate\"}, \"Name\": \"Separations.Actual rate\"}], \"OrderBy\": [{\"Direction\": 1, \"Expression\": {\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Tenth\"}}}]}, \"objects\": {\"categoryAxis\": [{\"properties\": {\"axisType\": {\"expr\": {\"Literal\": {\"Value\": \"'Categorical'\"}}}}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'Predicted and actual rate by tenth of staff, lowest risk to highest'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        },
+        {
+          "x": 856,
+          "y": 300,
+          "z": 11000,
+          "width": 400,
+          "height": 382,
+          "config": "{\"name\": \"v110c815885993a8\", \"layouts\": [{\"id\": 0, \"position\": {\"x\": 856, \"y\": 300, \"z\": 11000, \"width\": 400, \"height\": 382}}], \"singleVisual\": {\"visualType\": \"tableEx\", \"projections\": {\"Values\": [{\"queryRef\": \"Model component.Component\"}, {\"queryRef\": \"Separations.Model predicted FY2026\"}, {\"queryRef\": \"Separations.Model actual FY2026\"}, {\"queryRef\": \"Separations.Model error\"}, {\"queryRef\": \"Separations.Model forecast FY2027\"}]}, \"prototypeQuery\": {\"Version\": 2, \"From\": [{\"Name\": \"t0\", \"Entity\": \"Model component\", \"Type\": 0}, {\"Name\": \"t1\", \"Entity\": \"Separations\", \"Type\": 0}], \"Select\": [{\"Column\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t0\"}}, \"Property\": \"Component\"}, \"Name\": \"Model component.Component\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Model predicted FY2026\"}, \"Name\": \"Separations.Model predicted FY2026\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Model actual FY2026\"}, \"Name\": \"Separations.Model actual FY2026\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Model error\"}, \"Name\": \"Separations.Model error\"}, {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Model forecast FY2027\"}, \"Name\": \"Separations.Model forecast FY2027\"}], \"OrderBy\": [{\"Direction\": 2, \"Expression\": {\"Measure\": {\"Expression\": {\"SourceRef\": {\"Source\": \"t1\"}}, \"Property\": \"Model actual FY2026\"}}}]}, \"objects\": {\"values\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"columnHeaders\": [{\"properties\": {\"wordWrap\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"columnWidth\": [{\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"112D\"}}}}, \"selector\": {\"metadata\": \"Model component.Component\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"68D\"}}}}, \"selector\": {\"metadata\": \"Separations.Model predicted FY2026\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"62D\"}}}}, \"selector\": {\"metadata\": \"Separations.Model actual FY2026\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"58D\"}}}}, \"selector\": {\"metadata\": \"Separations.Model error\"}}, {\"properties\": {\"value\": {\"expr\": {\"Literal\": {\"Value\": \"68D\"}}}}, \"selector\": {\"metadata\": \"Separations.Model forecast FY2027\"}}]}, \"vcObjects\": {\"background\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}}}], \"border\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"color\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#b8cfde'\"}}}}}, \"radius\": {\"expr\": {\"Literal\": {\"Value\": \"4D\"}}}}}], \"title\": [{\"properties\": {\"show\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"text\": {\"expr\": {\"Literal\": {\"Value\": \"'By component: FY2026 test and FY2027 forecast'\"}}}, \"fontSize\": {\"expr\": {\"Literal\": {\"Value\": \"11D\"}}}, \"bold\": {\"expr\": {\"Literal\": {\"Value\": \"true\"}}}, \"fontColor\": {\"solid\": {\"color\": {\"expr\": {\"Literal\": {\"Value\": \"'#003e67'\"}}}}}}}]}}}",
+          "filters": "[]"
+        }
+      ]
     }
   ]
 }

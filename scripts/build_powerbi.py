@@ -95,6 +95,37 @@ def export(d):
     print(f"data/pbi: {n:,} fact rows, {sum(x[-1] for x in fact):,} separations")
 
 
+def export_model():
+    """Predictive attrition model results (written by attrition_model.py) as small tables for the Predictive model page."""
+    s = open(os.path.join(ROOT, "data", "attrition-model.js"), encoding="utf-8").read()
+    d = json.loads(s[s.index("{"):s.rindex("}") + 1])
+    names = {"rate": "Component rate (benchmark)", "glm": "Poisson regression", "gbm": "Gradient boosting, tuned", "loose": "Gradient boosting, untuned"}
+    write_csv("model_test", ["MethodId", "Method", "Chosen", "D2", "Lift10", "TotalErr", "CompErr"],
+              [[i, names[k] + (" (chosen)" if k == d["pick"] else ""), int(k == d["pick"]), round(r["d2"], 4), round(r["lift10"], 4), round(r["totalErr"], 4), round(r["compWAPE"], 4)]
+               for i, (k, r) in enumerate((k, d["results"][k]) for k in ("rate", "glm", "gbm", "loose"))])
+    import math
+    def label(r):
+        v, l = r["var"], r["level"]
+        if v == "Length of service":
+            return l + " of service"
+        if v == "Retirement eligibility":
+            return "Retirement " + l.lower()
+        if v == "Age":
+            return "Age " + l
+        if v == "Grade or pay band":
+            return "Grade " + l
+        return l if len(l) <= 34 else l[:33] + "…"
+    rr = sorted((r for r in d["ratios"] if r["n"] >= 1000), key=lambda r: -abs(math.log(r["ratio"])))[:14]
+    rr.sort(key=lambda r: -r["ratio"])
+    write_csv("model_ratio", ["RatioId", "Group", "Ratio"], [[i, label(r), round(r["ratio"], 3)] for i, r in enumerate(rr)])
+    fc = {r["c"]: r for r in d["forecast"]["byComp"]}
+    pred = d["results"][d["pick"]]["byComp"]
+    write_csv("model_component", ["Component", "Predicted", "Actual", "Forecast", "OnBoard"],
+              [[c, round(pred[c]), round(a), round(fc[c]["exp"]), round(fc[c]["n"])] for c, a in d["actualByComp"].items()])
+    write_csv("model_decile", ["Tenth", "Predicted", "Actual"], [[i + 1, round(r["pred"], 5), round(r["actual"], 5)] for i, r in enumerate(d["calibration"])])
+    return d
+
+
 # ---------------------------------------------------------------- semantic model
 def table(name, file, cols, measures=None, hidden=False):
     """cols: (name, source column, type, options)"""
@@ -311,6 +342,34 @@ MEASURES += [
       + N0("hired") + ' & "." ) )',
       None, "Component brief"),
 ]
+PM = "Predictive model"
+PCT1 = "+0.0%;-0.0%;0.0%"
+MEASURES += [
+    m("Model predicted FY2026", "SUM ( 'Model component'[Predicted] )", "#,0", PM, "Separations the chosen model predicted for the FY2026 test year."),
+    m("Model actual FY2026", "SUM ( 'Model component'[Actual] )", "#,0", PM, "Actual FY2026 separations, excluding deferred resignations."),
+    m("Model error", "DIVIDE ( [Model predicted FY2026] - [Model actual FY2026], [Model actual FY2026] )", PCT1, PM),
+    m("Model forecast FY2027", "SUM ( 'Model component'[Forecast] )", "#,0", PM, "Model refitted on FY2026 and applied to staff on board in September 2026."),
+    m("Model forecast rate", "DIVIDE ( [Model forecast FY2027], SUM ( 'Model component'[OnBoard] ) )", "0.0%", PM),
+    m("Variation explained", "SUM ( 'Model test'[D2] )", "0%", PM, "Share of deviance explained on the FY2026 test year."),
+    m("Leavers in riskiest tenth", "SUM ( 'Model test'[Lift10] )", "0%", PM, "Share of FY2026 leavers found in the tenth of staff the method ranked riskiest. Chance would find 10%."),
+    m("Error on DHS total", "SUM ( 'Model test'[TotalErr] )", PCT1, PM),
+    m("Error across components", "SUM ( 'Model test'[CompErr] )", "0%", PM, "Absolute error summed across components, as a share of actual separations."),
+    m("Model riskiest tenth", "CALCULATE ( SUM ( 'Model test'[Lift10] ), ALL ( 'Model test' ), 'Model test'[Chosen] = 1 )", "0%", PM),
+    m("Benchmark riskiest tenth", "CALCULATE ( SUM ( 'Model test'[Lift10] ), ALL ( 'Model test' ), 'Model test'[MethodId] = 0 )", "0%", PM),
+    m("Rate ratio", "SUM ( 'Model ratio'[Ratio] )", '0.00"x"', PM, "Separation rate relative to the reference group, other variables held fixed."),
+    m("Predicted rate", "SUM ( 'Model risk group'[Predicted] )", "0.0%", PM),
+    m("Actual rate", "SUM ( 'Model risk group'[Actual] )", "0.0%", PM),
+    m("Model lead",
+      "VAR w = TOPN ( 1, ALL ( 'Model component' ), ABS ( 'Model component'[Predicted] - 'Model component'[Actual] ), DESC )\n"
+      "VAR wn = MAXX ( w, 'Model component'[Component] )\nVAR wp = MAXX ( w, 'Model component'[Predicted] )\nVAR wa = MAXX ( w, 'Model component'[Actual] )\n"
+      "VAR p = CALCULATE ( [Model predicted FY2026], ALL ( 'Model component' ) )\nVAR a = CALCULATE ( [Model actual FY2026], ALL ( 'Model component' ) )\n"
+      'RETURN "Trained on FY2025 and tested on FY2026, a year it had not seen, the Poisson regression found " & FORMAT ( [Model riskiest tenth], "0%" ) '
+      '& " of leavers in the tenth of staff it ranked riskiest, against " & FORMAT ( [Benchmark riskiest tenth], "0%" ) & " for the component rate the report uses. '
+      'It ranks who is likely to leave better than it predicts the total: " & ' + N0("p") + ' & " predicted against " & ' + N0("a") + ' & " actual, " & FORMAT ( DIVIDE ( p - a, a ), "+0.0%;-0.0%" ) '
+      '& ". Most of that miss is " & wn & " (" & ' + N0("wp") + ' & " predicted, " & ' + N0("wa") + ' & " actual); the other components together were " '
+      '& FORMAT ( DIVIDE ( ( p - wp ) - ( a - wa ), a - wa ), "+0.0%;-0.0%" ) & " off."',
+      None, PM),
+]
 for x in MEASURES:
     if x["formatString"] is None:
         del x["formatString"]
@@ -343,6 +402,12 @@ def model():
         table("Track", "track", [("TrackId", "TrackId", "int64", H), ("Track", "Track", "string", {"sortByColumn": "TrackId"})]),
         table("Hiring stage", "stage", [("StageId", "StageId", "int64", H), ("Stage", "Stage", "string", {"sortByColumn": "StageId"}), ("TrackId", "TrackId", "int64", H),
               ("OPM target", "OpmTarget", "int64", H), ("Today days", "TodayDays", "int64", H), ("Days saved", "DaysSaved", "int64", H), ("Action", "Action", "string")]),
+        table("Model test", "model_test", [("MethodId", "MethodId", "int64", H), ("Method", "Method", "string", {"sortByColumn": "MethodId"}), ("Chosen", "Chosen", "int64", H),
+              ("D2", "D2", "double", H), ("Lift10", "Lift10", "double", H), ("TotalErr", "TotalErr", "double", H), ("CompErr", "CompErr", "double", H)]),
+        table("Model ratio", "model_ratio", [("RatioId", "RatioId", "int64", H), ("Group", "Group", "string", {"sortByColumn": "RatioId"}), ("Ratio", "Ratio", "double", H)]),
+        table("Model component", "model_component", [("Component", "Component", "string"), ("Predicted", "Predicted", "int64", H), ("Actual", "Actual", "int64", H),
+              ("Forecast", "Forecast", "int64", H), ("OnBoard", "OnBoard", "int64", H)]),
+        table("Model risk group", "model_decile", [("Tenth", "Tenth", "int64"), ("Predicted", "Predicted", "double", H), ("Actual", "Actual", "double", H)]),
         inline_table("Key point", [("PointId", "int64"), ("Key point", "string")], [
             (1, "The total is within reach"), (2, "The gap is where the hires land"), (3, "Largest gap"),
             (4, "Attrition is near the federal norm"), (5, "Hiring takes too long"), (6, "Most sensitive input")]),
@@ -604,9 +669,29 @@ def pages():
         visual("tableEx", 24, 200, 1232, 100, {"Values": [C("Component", "Component"), M("Status"), M("Action")]}, title="Recommended action",
                objects={**big, "values": big["values"] + [status_col], "columnWidth": widths(**{"Component.Component": 130, "Separations.Status": 150, "Separations.Action": 910})}),
     ]
+    predict = header("Predictive attrition model", "Separation rate by group of staff, from OPM record-level files. Separate from the scenario model: the Method and Scenario choices do not change it.") + [
+        visual("tableEx", 24, 92, 1232, 96, {"Values": [M("Model lead")]}, objects={**big, "columnWidth": widths(**{"Separations.Model lead": 1190})}),
+        card(24, 198, 296, 92, "Model forecast FY2027", "Expected separations, FY2027 (model)"),
+        card(336, 198, 296, 92, "Model riskiest tenth", "Leavers found in riskiest tenth of staff"),
+        card(648, 198, 296, 92, "Benchmark riskiest tenth", "Same test, component rate (benchmark)"),
+        card(960, 198, 296, 92, "Model error", "Error on the DHS total, FY2026 test"),
+        visual("clusteredBarChart", 24, 300, 396, 382, {"Category": [C("Model ratio", "Group")], "Y": [M("Rate ratio")]},
+               title="What raises or lowers the rate (1.0 = reference group)", sort=(MEASURE_TABLE, "Rate ratio", "m", 2),
+               objects={**labels_on, "categoryAxis": [{"properties": {"maxMarginFactor": lit(45)}}]}),
+        visual("tableEx", 432, 300, 412, 186, {"Values": [C("Model test", "Method"), M("Variation explained"), M("Leavers in riskiest tenth"), M("Error on DHS total")]},
+               title="Tested on FY2026, a year the models had not seen", sort=("Model test", "Method", "c", 1),
+               objects={**wrap, "total": [{"properties": {"totals": lit(False)}}],
+                        "columnWidth": widths(**{"Model test.Method": 150, "Separations.Variation explained": 74, "Separations.Leavers in riskiest tenth": 82, "Separations.Error on DHS total": 70})}),
+        visual("clusteredColumnChart", 432, 496, 412, 186, {"Category": [C("Model risk group", "Tenth")], "Y": [M("Predicted rate"), M("Actual rate")]},
+               title="Predicted and actual rate by tenth of staff, lowest risk to highest", sort=("Model risk group", "Tenth", "c", 1),
+               objects={"categoryAxis": [{"properties": {"axisType": lit("Categorical")}}]}),
+        visual("tableEx", 856, 300, 400, 382, {"Values": [C("Model component", "Component"), M("Model predicted FY2026"), M("Model actual FY2026"), M("Model error"), M("Model forecast FY2027")]},
+               title="By component: FY2026 test and FY2027 forecast", sort=(MEASURE_TABLE, "Model actual FY2026", "m", 2),
+               objects={**wrap, "columnWidth": widths(**{"Model component.Component": 112, "Separations.Model predicted FY2026": 68, "Separations.Model actual FY2026": 62, "Separations.Model error": 58, "Separations.Model forecast FY2027": 68})}),
+    ]
     out = []
     for i, (title, vs) in enumerate((("Summary", summary), ("Overview", overview), ("Where to act", act), ("Roster", roster), ("Attrition drill-down", attr),
-                                     ("Time to hire", tth), ("Sensitivity and benchmark", checks), ("Component brief", brief))):
+                                     ("Time to hire", tth), ("Sensitivity and benchmark", checks), ("Component brief", brief), ("Predictive model", predict))):
         out.append({"name": "ReportSection%d" % i if i else "ReportSection", "displayName": title, "displayOption": 1, "width": 1280, "height": 720,
                     "ordinal": i, "config": json.dumps({"objects": {"background": [{"properties": {"color": {"solid": {"color": lit("#eaf1f6")}}, "transparency": lit(0)}}]}}),
                     "filters": "[]", "visualContainers": vs})
@@ -677,4 +762,5 @@ def project():
 
 if __name__ == "__main__":
     export(load())
+    export_model()
     project()
