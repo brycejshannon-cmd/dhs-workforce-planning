@@ -427,6 +427,46 @@
             "displayFolder": "Hiring requirement"
           },
           {
+            "name": "Growth hires",
+            "expression": "SUMX ( VALUES ( Component[Component] ), MAX ( 0, MIN ( [Required entries on duty], [Net growth] ) ) )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Hires that add to headcount: for each component, the smaller of its hires and its growth to target."
+          },
+          {
+            "name": "Replacement hires",
+            "expression": "[Required entries on duty] - [Growth hires]",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Hires that backfill expected separations."
+          },
+          {
+            "name": "Projected Sep 2027",
+            "expression": "[On-board Sep 2026] - [Expected separations] + [Required entries on duty]",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement"
+          },
+          {
+            "name": "Above target",
+            "expression": "SUMX ( VALUES ( Component[Component] ), MAX ( 0, [Projected Sep 2027] - [Target Sep 2027] ) )",
+            "formatString": "#,0",
+            "displayFolder": "Hiring requirement",
+            "description": "Headcount left above target where hiring floors at zero and separations do not close the gap."
+          },
+          {
+            "name": "Reconciliation",
+            "expression": "VAR over = [Above target]\nVAR who = CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Above target] > 0.5 ), Component[Component], \" and \" )\nRETURN FORMAT ( [On-board Sep 2026], \"#,0\" ) & \" on board, less \" & FORMAT ( [Expected separations], \"#,0\" ) & \" expected separations, plus \" & FORMAT ( [Required entries on duty], \"#,0\" ) & \" entries on duty gives \" & FORMAT ( [Projected Sep 2027], \"#,0\" ) & \". \" & IF ( over > 0.5, \"That is \" & FORMAT ( over, \"#,0\" ) & \" above the \" & FORMAT ( [Target Sep 2027], \"#,0\" ) & \" target, at \" & who & \", where separations alone do not reach the lower requested level and the model calls for no hiring. \", \"That meets the target. \" ) & \"Targets are FY2027 requested funded positions, used as a proxy for workforce demand.\"",
+            "displayFolder": "Hiring requirement",
+            "description": "Walks from on-board to projected headcount and explains any gap to target."
+          },
+          {
+            "name": "Offers change per 1% move",
+            "expression": "VAR pct = IF ( CONTAINSSTRING ( SELECTEDVALUE ( Sensitivity[Input] ), \"(1%)\" ), 1, 10 )\nRETURN IF ( HASONEVALUE ( Sensitivity[Input] ), DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
+            "formatString": "0.00%",
+            "displayFolder": "Sensitivity",
+            "description": "Puts the three inputs on the same footing: percent change in offers for a 1% change in the input."
+          },
+          {
             "name": "Expected separations",
             "expression": "VAR m = [Attrition multiplier]\nVAR tf = [Target factor]\nVAR useTenure = [Tenure method]\nRETURN SUMX ( Component,\n    VAR st = Component[Start]\n    VAR tg = ROUND ( Component[Target] * tf, 0 )\n    VAR avgAll = ( st + Component[Prior year] ) / 2\n    VAR st1 = Component[Start under 1]\n    VAR avg1 = ( st1 + Component[Prior under 1] ) / 2\n    VAR s1 = Component[Separations under 1]\n    -- component-rate method: one rate on average headcount\n    VAR simpleSeps = ROUND ( ( st + tg ) / 2 * DIVIDE ( Component[FY2026 separations], avgAll ) * m, 0 )\n    VAR simpleHires = MAX ( 0, tg - st + simpleSeps )\n    -- tenure-based method: separate rates for staff with under and over one year of service\n    VAR rT = DIVIDE ( Component[FY2026 separations] - s1, avgAll - avg1 )\n    VAR h1 = IF ( avg1 >= 30, DIVIDE ( s1, avg1 ), rT )\n    VAR sepsExisting = ROUND ( m * ( rT * ( st - st1 ) + st1 * ( 0.5 * h1 + 0.5 * rT ) ), 0 )\n    VAR lostShare = IF ( h1 > 0, 1 - DIVIDE ( 1 - EXP ( - m * h1 ), m * h1 ), 0 )\n    VAR tenureHires = MAX ( 0, ROUND ( DIVIDE ( tg - st + sepsExisting, 1 - lostShare ), 0 ) )\n    VAR tenureSeps = sepsExisting + ROUND ( tenureHires * lostShare, 0 )\n    RETURN IF ( useTenure = 1, tenureSeps, simpleSeps )\n)",
             "formatString": "#,0",
@@ -656,7 +696,7 @@
           },
           {
             "name": "Bottom line",
-            "expression": "VAR a = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Component rate\" )\nVAR b = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Tenure-based\" )\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\nRETURN \"DHS needs \" & FORMAT ( MIN ( a, b ), \"#,0\" ) & \" to \" & FORMAT ( MAX ( a, b ), \"#,0\" ) & \" new staff on duty by September 30, 2027: \" & FORMAT ( a, \"#,0\" ) & \" on the component-rate method and \" & FORMAT ( b, \"#,0\" ) & \" when first-year staff get their own attrition rate. On the method selected, \" & FORMAT ( DIVIDE ( MIN ( seps, need ), need ), \"0%\" ) & \" replaces people expected to leave; net growth is \" & FORMAT ( [Net growth], \"#,0\" ) & \".\"",
+            "expression": "VAR a = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Component rate\" )\nVAR b = CALCULATE ( [Required entries on duty], ALL ( Method ), Method[Method] = \"Tenure-based\" )\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\nRETURN \"DHS needs \" & FORMAT ( MIN ( a, b ), \"#,0\" ) & \" to \" & FORMAT ( MAX ( a, b ), \"#,0\" ) & \" new staff on duty by September 30, 2027: \" & FORMAT ( a, \"#,0\" ) & \" on the component-rate method and \" & FORMAT ( b, \"#,0\" ) & \" when first-year staff get their own attrition rate. On the method selected, \" & FORMAT ( DIVIDE ( [Replacement hires], need ), \"0%\" ) & \" of hires replace people expected to leave and \" & FORMAT ( DIVIDE ( [Growth hires], need ), \"0%\" ) & \" are growth. Net growth is \" & FORMAT ( [Net growth], \"#,0\" ) & \" because \" & CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Net growth] < 0 ), Component[Component], \" and \" ) & \" are planned to shrink.\"",
             "displayFolder": "Summary",
             "description": "One-sentence headline for the summary page; follows the scenario slicer."
           },

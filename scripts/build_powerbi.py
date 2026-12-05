@@ -158,6 +158,9 @@ ROW_DAYS = ("CALCULATE ( SUM ( 'Hiring stage'[Today days] ) - [Plan timeline] * 
             "ALL ( Track ), ALL ( 'Hiring stage' ), 'Hiring stage'[TrackId] = t )")
 
 
+N0 = lambda x: 'FORMAT ( ' + x + ', "#,0" )'
+
+
 def m(name, expr, fmt="#,0", folder="Hiring requirement", desc=None):
     o = {"name": name, "expression": expr, "formatString": fmt, "displayFolder": folder}
     if desc:
@@ -177,6 +180,23 @@ MEASURES = [
     m("On-board Sep 2026", "SUM ( Component[Start] )"),
     m("Target Sep 2027", "VAR tf = [Target factor] RETURN SUMX ( Component, ROUND ( Component[Target] * tf, 0 ) )"),
     m("Net growth", "[Target Sep 2027] - [On-board Sep 2026]", "#,0;(#,0);0"),
+    m("Growth hires", "SUMX ( VALUES ( Component[Component] ), MAX ( 0, MIN ( [Required entries on duty], [Net growth] ) ) )", "#,0", "Hiring requirement",
+      "Hires that add to headcount: for each component, the smaller of its hires and its growth to target."),
+    m("Replacement hires", "[Required entries on duty] - [Growth hires]", "#,0", "Hiring requirement", "Hires that backfill expected separations."),
+    m("Projected Sep 2027", "[On-board Sep 2026] - [Expected separations] + [Required entries on duty]", "#,0", "Hiring requirement"),
+    m("Above target", "SUMX ( VALUES ( Component[Component] ), MAX ( 0, [Projected Sep 2027] - [Target Sep 2027] ) )", "#,0", "Hiring requirement",
+      "Headcount left above target where hiring floors at zero and separations do not close the gap."),
+    m("Reconciliation",
+      'VAR over = [Above target]\nVAR who = CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Above target] > 0.5 ), Component[Component], " and " )\n'
+      'RETURN ' + N0("[On-board Sep 2026]") + ' & " on board, less " & ' + N0("[Expected separations]") + ' & " expected separations, plus " & ' + N0("[Required entries on duty]")
+      + ' & " entries on duty gives " & ' + N0("[Projected Sep 2027]") + ' & ". " & IF ( over > 0.5, "That is " & ' + N0("over") + ' & " above the " & ' + N0("[Target Sep 2027]")
+      + ' & " target, at " & who & ", where separations alone do not reach the lower requested level and the model calls for no hiring. ", "That meets the target. " )'
+      ' & "Targets are FY2027 requested funded positions, used as a proxy for workforce demand."',
+      None, "Hiring requirement", "Walks from on-board to projected headcount and explains any gap to target."),
+    m("Offers change per 1% move",
+      'VAR pct = IF ( CONTAINSSTRING ( SELECTEDVALUE ( Sensitivity[Input] ), "(1%)" ), 1, 10 )\n'
+      "RETURN IF ( HASONEVALUE ( Sensitivity[Input] ), DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
+      "0.00%", "Sensitivity", "Puts the three inputs on the same footing: percent change in offers for a 1% change in the input."),
     m("Expected separations", row_model("IF ( useTenure = 1, tenureSeps, simpleSeps )"),
       desc="Component rate: average headcount times the FY2026 rate. Tenure-based: tenured staff and first-year staff leave at their own rates, and some new hires leave before year-end."),
     m("Required entries on duty", row_model("IF ( useTenure = 1, tenureHires, simpleHires )"),
@@ -254,7 +274,8 @@ MEASURES += [
       "VAR a = " + BYRATE + "\nVAR b = " + BYTEN + "\nVAR seps = [Expected separations]\nVAR need = [Required entries on duty]\n"
       'RETURN "DHS needs " & ' + N0("MIN ( a, b )") + ' & " to " & ' + N0("MAX ( a, b )") + ' & " new staff on duty by September 30, 2027: " & ' + N0("a")
       + ' & " on the component-rate method and " & ' + N0("b") + ' & " when first-year staff get their own attrition rate. On the method selected, " & '
-      'FORMAT ( DIVIDE ( MIN ( seps, need ), need ), "0%" ) & " replaces people expected to leave; net growth is " & ' + N0("[Net growth]") + ' & "."',
+      'FORMAT ( DIVIDE ( [Replacement hires], need ), "0%" ) & " of hires replace people expected to leave and " & FORMAT ( DIVIDE ( [Growth hires], need ), "0%" ) & " are growth. Net growth is " & '
+      + N0("[Net growth]") + ' & " because " & CONCATENATEX ( FILTER ( VALUES ( Component[Component] ), [Net growth] < 0 ), Component[Component], " and " ) & " are planned to shrink."',
       None, "Summary", "One-sentence headline for the summary page; follows the scenario slicer."),
     m("Key point text",
       "VAR need = [Required entries on duty]\nVAR hired = [Hires FY2026 (actual)]\n"
@@ -468,13 +489,13 @@ def pages():
         card(960, 92, 296, 104, "Time-to-hire (days)", "Time-to-hire, weighted (days)"),
         visual("clusteredBarChart", 24, 208, 500, 474, {"Category": [C("Component", "Component")], "Y": [M("Required entries on duty")]},
                title="Hires needed by component", sort=(MEASURE_TABLE, "Required entries on duty", "m", 2), objects=labels_on),
-        visual("tableEx", 536, 208, 720, 418, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
+        visual("tableEx", 536, 208, 720, 372, {"Values": [C("Component", "Component"), M("On-board Sep 2026"), M("Target Sep 2027"), M("Expected separations"),
                M("Required entries on duty"), M("Tentative offers")]},
                title="Requirement by component",
                objects={**wrap, "columnWidth": [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in {
                    "Component.Component": 140, "Separations.On-board Sep 2026": 108, "Separations.Target Sep 2027": 108, "Separations.Expected separations": 112,
                    "Separations.Required entries on duty": 116, "Separations.Tentative offers": 108}.items()]}),
-        text(536, 632, 720, 52, [[("TSA shows no hiring because its FY2027 funded positions (53,199) are about 6,000 below September 2026 on-board (59,183) and separations do not close the gap. A real staffing plan would still hire at airports with shortfalls.", 8, False, MUTED)]]),
+        visual("tableEx", 536, 590, 720, 92, {"Values": [M("Reconciliation")]}, objects={**wrap, "total": [{"properties": {"totals": lit(False)}}], "columnWidth": [{"properties": {"value": lit(690)}, "selector": {"metadata": "Separations.Reconciliation"}}]}),
     ]
     roster = header("Workforce roster, September 2026", "On-board headcount by component, occupation, length of service and age. Expand a component for its occupations; export from a visual's menu.") + [
         slicer(24, 92, 296, 62, "Component", "Component", "Component", dropdown=True),
@@ -482,7 +503,7 @@ def pages():
         slicer(648, 92, 296, 62, "Tenure", "Tenure", "Length of service", dropdown=True),
         slicer(960, 92, 296, 62, "Age", "Age", "Age", dropdown=True),
         card(24, 166, 296, 90, "Headcount", "On board, September 2026"),
-        card(336, 166, 296, 90, "Occupational series", "Occupational series on board"),
+        card(336, 166, 296, 90, "Occupational series", "Series shown (top 45 plus other)"),
         card(648, 166, 296, 90, "Headcount under one year", "With under one year of service"),
         card(960, 166, 296, 90, "Headcount share under one year", "Share with under one year of service"),
         visual("pivotTable", 24, 268, 640, 414, {"Rows": [C("Component", "Component"), C("Occupation", "Occupation")], "Columns": [C("Tenure", "Tenure")],
@@ -528,7 +549,7 @@ def pages():
     checks = header("Sensitivity and benchmark", "How far the Plan-scenario offer count moves when one input changes, and DHS attrition against other large agencies in FY2026.") + [
         visual("clusteredBarChart", 24, 92, 610, 300, {"Category": [C("Sensitivity", "Input")], "Series": [C("Sensitivity", "Direction")], "Y": [M("Offers change vs base")]},
                title="Change in tentative offers when one input moves", sort=("Sensitivity", "Input", "c", 1), objects=labels_on),
-        visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Hires change vs base"), M("Tentative offers"), M("Offers change vs base")]}, title="Sensitivity detail", objects=wrap),
+        visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Hires change vs base"), M("Tentative offers"), M("Offers change vs base"), M("Offers change per 1% move")]}, title="Sensitivity detail: each row is a separate what-if", objects={**wrap, "total": [{"properties": {"totals": lit(False)}}], "columnWidth": [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in {"Sensitivity.Input": 140, "Sensitivity.Direction": 62, "Separations.Hires change vs base": 88, "Separations.Tentative offers": 84, "Separations.Offers change vs base": 92, "Separations.Offers change per 1% move": 104}.items()]}),
         visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
                title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),
     ]

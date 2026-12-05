@@ -15,6 +15,17 @@
 </div></header>
 <main id="main"><div class="prose">
 
+<h2>Where this sits in OPM's workforce planning model</h2>
+<p>OPM's <a href="https://www.opm.gov/policy-data-oversight/human-capital-framework/reference-materials/talent-management/workforce-planning-guide.pdf">Workforce Planning Guide</a> sets out a five-step cycle. This report is a worked example of the analytical steps, not the whole cycle.</p>
+<div class="tw"><table><thead><tr><th scope="col" class="t">OPM step</th><th scope="col" class="t">In this report</th></tr></thead><tbody>
+<tr><td class="t">1. Set strategic direction</td><td class="t">Taken as given: the FY2027 requested funded positions stand in for the mission and budget decisions.</td></tr>
+<tr><td class="t">2. Analyse the workforce, identify gaps</td><td class="t">Supply (on board, expected separations), demand (targets) and the gap between them, by component. The predictive model adds which groups are most likely to leave.</td></tr>
+<tr><td class="t">3. Develop an action plan</td><td class="t">Where to act, the four decisions on the summary page, and the component brief.</td></tr>
+<tr><td class="t">4. Implement the action plan</td><td class="t">Not covered.</td></tr>
+<tr><td class="t">5. Monitor, evaluate and revise</td><td class="t">The data refreshes from OPM each month, and the model is scored against a year it had not seen.</td></tr>
+</tbody></table></div>
+<p>The gap here is a headcount gap. OPM's model also asks for skill and competency gaps, which need internal data: position descriptions, competency assessments and vacancy records.</p>
+
 <h2>Sources</h2>
 <div class="tw"><table>
 <thead><tr><th scope="col">Data</th><th scope="col">Source</th><th scope="col">Used for</th></tr></thead>
@@ -50,6 +61,18 @@
 <ul>
 <li><strong>Sensitivity:</strong> the model is rerun with one input moved (attrition rate and pre-start dropout by 10%, target headcount by 1%) and everything else held.</li>
 <li><strong>Benchmark:</strong> the same attrition definition applied to every CFO Act agency with 40,000 or more staff, and to the whole government, from the same OPM files.</li>
+</ul>
+
+<h2>Predictive attrition model</h2>
+<p>A separate model on the <a href="report.html#model">Predictive model</a> page predicts the separation rate of each group of staff. It does not feed the hiring requirement; it is shown alongside it. The code is <code>scripts/attrition_model.py</code>.</p>
+<ul>
+<li><strong>Data:</strong> OPM September employment snapshots for 2024, 2025 and 2026 and monthly separations for FY2025 and FY2026, record level. The files have no person identifier, so staff are grouped by component, occupation, length of service, age, grade, schedule and retirement eligibility.</li>
+<li><strong>Target:</strong> separations in a fiscal year over the group's average headcount across the opening and closing snapshots. Deferred resignations are excluded as a one-off programme.</li>
+<li><strong>Models:</strong> a Poisson regression, which gives rate ratios that can be read and explained, and gradient-boosted trees as a challenger. The simpler model is used unless the challenger is more than 10% better on held-out error.</li>
+<li><strong>Variable selection:</strong> forward selection on five-fold cross-validation within the training year. A variable is kept only if it improves held-out fit by 0.2% or more. Supervisory status, veteran status, appointment type and education were cut.</li>
+<li><strong>Tuning:</strong> the penalty for the regression and 16 random settings for the trees, both scored by cross-validation on the training year.</li>
+<li><strong>Test:</strong> trained on FY2025, scored once on FY2026. An untuned tree model is reported next to the tuned one to show what overfitting looks like.</li>
+<li><strong>Limits:</strong> one training year; groups, not people; headcount is taken as given; OPM length of service is creditable service, so a new hire with prior federal or military time can look long-serving. The model ranks risk better than it predicts the department total.</li>
 </ul>
 
 <h2>Scenarios</h2>

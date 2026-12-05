@@ -74,6 +74,7 @@ svg text.n{fill:var(--ink)}
 .hit:hover{fill:var(--wash)}
 .tw{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
+.h3{font-size:13px;margin:14px 0 6px;color:var(--title)}
 th,td{padding:6px 10px;border-bottom:1px solid var(--grid);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
 th{font-weight:600;color:var(--head-ink);background:var(--head);font-size:12px;white-space:nowrap;border-bottom:0}
 tbody tr:nth-child(even) td{background:var(--band)}
@@ -159,11 +160,11 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2 id="tj-title">On-board headcount: planned hiring vs. no hiring</h2><p class="sub">Quarterly, selected components. Hiring is spread evenly to the target date.</p>
       <div class="legend"><span><i class="line" style="background:var(--s1)"></i>With planned hiring</span><span><i class="line" style="background:var(--s2)"></i>No hiring</span><span><i class="line" style="background:var(--axis)"></i>Target</span></div>
       <div id="ch-traj"></div></div>
-    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, green up.<span class="chip">model</span></p>
+    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, green up. <span id="sens-like"></span><span class="chip">model</span></p>
       <div class="legend"><span><i style="background:var(--s1)"></i>Input lower</span><span><i style="background:var(--s2)"></i>Input higher</span></div>
       <div id="ch-sens"></div></div>
     <div class="card c6"><h2 id="occ-title">Hires needed by occupation</h2><p class="sub">Each component's hires shared out by its occupations' FY2026 separations and headcount. Top 12 series, selected components.<span class="chip">OPM shares</span></p><div id="ch-occ"></div></div>
-    <div class="card c12"><h2>Component detail</h2><p class="sub">All figures respond to the scenario, target date and attrition basis above. Select a component name to drill into its separations. For need against last year's hires, see <a href="#where-to-act" style="color:var(--accent)">Where to act</a>.</p><div class="tw" id="tb-main"></div><p class="sub" style="margin-top:10px"><strong>Why TSA is at or near zero:</strong> its FY2027 requested funded positions (53,199) are about 6,000 below its September 2026 on-board (59,183); the request assumes expanded private screening. Expected separations do not close that gap, so the model calls for no backfill. A real staffing plan would still hire at airports with shortfalls.</p></div>
+    <div class="card c12"><h2>Component detail</h2><p class="sub">All figures respond to the scenario, target date and attrition basis above. Select a component name to drill into its separations. For need against last year's hires, see <a href="#where-to-act" style="color:var(--accent)">Where to act</a>.</p><div class="tw" id="tb-main"></div><p class="sub" id="o-recon" style="margin-top:10px"></p><p class="sub" style="margin-top:6px"><strong>Why TSA is at or near zero:</strong> its FY2027 requested funded positions (53,199) are about 6,000 below its September 2026 on-board (59,183); the request assumes expanded private screening. Expected separations do not close that gap, so the model calls for no backfill. A real staffing plan would still hire at airports with shortfalls.</p></div>
   </section>
 
   <section class="page" id="p-where-to-act">
@@ -259,6 +260,29 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2>Why people left in FY2026</h2><p class="sub" id="b-why-sub"></p><div id="b-why"></div></div>
     <div class="c12"><p class="sub" style="margin:0;color:var(--ink2);font-size:12px">Prepared by Bryce Jacobs-Shannon. Independent analysis of public OPM and CRS data; not an official DHS product. Time-to-hire stage days, pre-start dropout and retention effects are assumed.</p></div>
   </section>
+
+  <section class="page" id="p-model">
+    <div class="card c12"><h2 style="font-size:20px">Predictive attrition model</h2><p class="sub" style="margin:0 0 6px">A machine-learning model that predicts the separation rate of each group of staff from OPM's record-level files. It is separate from the scenario model: the filters above do not change it.</p><p class="lead" id="m-lead"></p></div>
+    <div class="card kpi c3"><div class="lab" id="m-k1-l">Expected separations</div><div class="val" id="m-k1"></div><div class="note" id="m-k1-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Leavers found in the riskiest tenth of staff</div><div class="val" id="m-k2"></div><div class="note" id="m-k2-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Variation in rates explained</div><div class="val" id="m-k3"></div><div class="note" id="m-k3-n"></div></div>
+    <div class="card kpi c3"><div class="lab">Error on the department total</div><div class="val" id="m-k4"></div><div class="note" id="m-k4-n"></div></div>
+
+    <div class="card c7"><h2 id="m-test-t">Tested on a year the models had not seen</h2><p class="sub" id="m-test-s"></p><div class="tw" id="m-test"></div></div>
+    <div class="card c5"><h2>Predicted against actual, by risk group</h2><p class="sub" id="m-cal-s"></p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Predicted rate</span><span><i style="background:var(--s2)"></i>Actual rate</span></div>
+      <div id="m-cal"></div></div>
+
+    <div class="card c6"><h2>What raises or lowers the rate</h2><p class="sub" id="m-rr-s"></p><div id="m-rr"></div></div>
+    <div class="card c6"><h2 id="m-risk-t">Groups with the highest predicted rates</h2><p class="sub" id="m-risk-s"></p><div class="tw" id="m-risk"></div></div>
+
+    <div class="card c6"><h2 id="m-comp-t">By component</h2><p class="sub" id="m-comp-s"></p><div class="tw" id="m-comp"></div></div>
+    <div class="card c6"><h2>How it was built</h2><p class="sub">Every choice below was made on the training year only, with five-fold cross-validation. The test year was used once, at the end.</p>
+      <h3 class="h3">1. Which variables earn their place</h3><div class="tw" id="m-sel"></div>
+      <h3 class="h3">2. Checking for overfitting</h3><p class="sub" id="m-of-s"></p><div class="tw" id="m-of"></div></div>
+
+    <div class="card c12"><h2>Limits</h2><ul class="acts" id="m-lim"></ul></div>
+  </section>
 </main>
 
 <footer>
@@ -267,11 +291,12 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
 </footer>
 
 <nav id="tabs" aria-label="Report pages">
-  <a href="#summary">Summary</a><a href="#overview">Hiring requirement</a><a href="#where-to-act">Where to act</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a><a href="#brief">Component brief</a>
+  <a href="#summary">Summary</a><a href="#overview">Hiring requirement</a><a href="#where-to-act">Where to act</a><a href="#attrition">Attrition</a><a href="#time-to-hire">Time to hire</a><a href="#drill-down">Drill-down</a><a href="#brief">Component brief</a><a href="#model">Predictive model</a>
 </nav>
 <div id="tip" role="tooltip"></div>
 
 <script src="data/dhs-data.js"></script>
+<script src="data/attrition-model.js"></script>
 <script>
 // ---------- data ----------
 // OPM facts (on-board, separations by type) come from data/dhs-data.js, built by scripts/refresh_data.py.
@@ -484,6 +509,7 @@ function stageChart(host,t){
 
 // ---------- render ----------
 function render(){
+  if($('p-model').classList.contains('on'))renderModel();
   const M=model(), A=M.filter(inSel), sum=k=>A.reduce((a,c)=>a+c[k],0), m=S.months;
   document.querySelectorAll('#scn button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.scn));
   document.querySelectorAll('#trk button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.trk));
@@ -494,7 +520,9 @@ function render(){
   const start=sum('start'),target=sum('target'),seps=sum('seps'),eod=sum('eod'),off=sum('offers');
   const tth=eod?A.reduce((a,c)=>a+c.eod*c.tth,0)/eod:0;
   $('k-start').textContent=f0(start);$('k-start-l').textContent='On board, '+DHS.end;$('k-target').textContent=f0(target);
-  $('k-target-n').innerHTML=(target>=start?'+':'')+f0(target-start)+' vs. today<span class="chip">CRS</span>';
+  $('k-target-n').innerHTML=(target>=start?'+':'')+f0(target-start)+' vs. today. Requested funded positions<span class="chip">CRS</span>';
+  {const end=start-seps+eod, ov=A.filter(c=>c.start-c.seps+c.eod-c.target>0.5);
+   $('o-recon').innerHTML=`<strong>Reconciliation:</strong> ${f0(start)} on board, less ${f0(seps)} expected separations, plus ${f0(eod)} entries on duty gives ${f0(end)}. `+(Math.abs(end-target)>0.5?`That is ${f0(Math.abs(end-target))} ${end>target?'above':'below'} the ${f0(target)} target${ov.length?', all at '+ov.map(c=>c.n).join(' and ')+', where separations alone do not reach the lower requested level':''}. `:`That meets the ${f0(target)} target. `)+`<strong>Targets</strong> are FY2027 requested funded positions, used as a proxy for workforce demand; a funded position is not a person on board, and the request is not an enacted budget.`;}
   $('k-seps').textContent=f0(seps);$('k-seps-n').innerHTML='Over '+m+' months, '+S.scn+' scenario<span class="chip">'+(S.method==='tenure'?'OPM rates by tenure':'OPM rate')+'</span>';
   $('k-eod').textContent=f0(eod);$('k-eod-n').textContent=f0(eod/m)+' a month';
   $('k-off').textContent=f0(off);$('k-tth').textContent=eod?Math.round(tth)+' days':'n/a';
@@ -513,6 +541,7 @@ function render(){
     return {label,lo:l,hi:h,tip:`Offers: ${l>0?'+':''}${f0(l)} to ${h>0?'+':''}${f0(h)}<br>Entries on duty: ${le>0?'+':''}${f0(le)} to ${he>0?'+':''}${f0(he)}<br>Base: ${f0(base)} offers`};});
   const big=[...sens].sort((a,b)=>Math.max(Math.abs(b.lo),Math.abs(b.hi))-Math.max(Math.abs(a.lo),Math.abs(a.hi)))[0];
   $('sens-title').textContent=base?'A '+(big.label.includes('1%')?'1%':'10%')+' move in '+big.label.split(',')[0].toLowerCase()+' shifts offers by about '+f0(Math.max(Math.abs(big.lo),Math.abs(big.hi))):'What moves the offer count';
+  $('sens-like').textContent=base?'Like for like, a 1% move in each input shifts offers by '+sens.map(r=>pc(Math.max(Math.abs(r.lo),Math.abs(r.hi))/base/(r.label.includes('1%')?1:10))+' ('+r.label.split(',')[0].toLowerCase()+')').join(', ')+'.':'';
   tornado($('ch-sens'),sens,f0);
   const oh=occHires(A), orow=oh.map((v,i)=>({id:i,label:DHS.occ[i],value:Math.round(v)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,12);
   orow.forEach(r=>r.tip=`<b>${r.label}</b>${f0(r.value)} hires (${pc(eod?r.value/eod:0)} of the requirement)`);
@@ -566,9 +595,12 @@ function render(){
   const bH=DHS.bench.find(b=>b.code==='HS'), bG=DHS.bench.find(b=>b.code==='ALL'), br=b=>b.tot/((b.e25+b.e26)/2), who=S.sel.size?'The selected components need':'DHS needs';
   const topA=[...A].sort((a,b)=>rateOf(b)-rateOf(a))[0], surge=AA.filter(c=>c.eod&&c.hired).sort((a,b)=>(b.need-b.hired)-(a.need-a.hired))[0], earlyTop=[...A].sort((a,b)=>b.early/b.tot-a.early/a.tot).slice(0,2);
   const names=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];
+  // hires split into growth (components with a higher target) and replacement; components left above target when hiring floors at zero
+  const growH=A.reduce((a,c)=>a+Math.max(0,Math.min(c.eod,c.target-c.start)),0), growN=A.filter(c=>c.target>c.start&&c.eod>0).length, shrink=A.filter(c=>c.target<c.start);
+  const over=A.filter(c=>c.start-c.seps+c.eod-c.target>0.5), overN=over.reduce((a,c)=>a+c.start-c.seps+c.eod-c.target,0);
   $('x-sub').textContent=S.scn+' scenario, '+(S.method==='tenure'?'tenure-based':'component-rate')+' attrition, to '+dateTxt+'. '+$('selText').textContent+'.';
   const alt=(()=>{const k=S.method;S.method=k==='tenure'?'rate':'tenure';const v=model().filter(inSel).reduce((a,c)=>a+c.eod,0);S.method=k;return v;})(), eR=S.method==='tenure'?alt:eod, eT=S.method==='tenure'?eod:alt;
-  $('x-lead').textContent=eod?`${who} ${f0(Math.min(eR,eT))} to ${f0(Math.max(eR,eT))} new staff on duty by ${dateTxt}: ${f0(eR)} on the component-rate method and ${f0(eT)} when first-year staff get their own attrition rate. On the method selected, ${pc(Math.min(1,seps/eod),0)} replaces people expected to leave; net growth is ${f0(target-start)}.`:`${who} no new hires by ${dateTxt} at requested funding.`;
+  $('x-lead').textContent=eod?`${who} ${f0(Math.min(eR,eT))} to ${f0(Math.max(eR,eT))} new staff on duty by ${dateTxt}: ${f0(eR)} on the component-rate method and ${f0(eT)} when first-year staff get their own attrition rate. On the method selected, ${pc((eod-growH)/eod,0)} of hires replace people expected to leave and ${pc(growH/eod,0)} are growth at ${growN} component${growN===1?'':'s'}. Net growth is ${f0(target-start)}${shrink.length?' because '+names(shrink.map(c=>c.n))+(shrink.length>1?' are':' is')+' planned to shrink':''}.${over.length?` The workforce still ends ${f0(overN)} above target: separations alone do not bring ${names(over.map(c=>c.n))} down to the requested level.`:''}`:`${who} no new hires by ${dateTxt} at requested funding.`;
   const P=[];
   P.push(['The total is within reach.',`${f0(hiredY)} people were hired in FY2026; the need is ${f0(needY)} a year.`]);
   if(up.length)P.push(['The gap is where the hires land.',`${names(up.map(c=>c.n))} must hire well above last year's pace.`+(dn.length?` ${names(dn.map(c=>c.n))} hired more than they now need.`:'')]);
@@ -675,8 +707,75 @@ function renderDrill(){
 $('d-chips').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(k==='*')D.f={};else delete D.f[k];render();});
 $('tb-main').addEventListener('click',e=>{const a=e.target.closest('a.dl');if(a){D.comp=+a.dataset.c;D.f={};}});
 
+// ---------- predictive model page ----------
+function calibChart(host, rows){
+  const h=236,[s,w]=svgIn(host,h), x0=10, x1=w-8, y0=22, y1=h-40, max=Math.max(...rows.flatMap(r=>[r.pred,r.actual]))||1, gw=(x1-x0)/rows.length, bw=Math.max(6,Math.min(20,(gw-8)/2)), sy=v=>y1-(y1-y0)*v/max;
+  el('line',{x1:x0,x2:x1,y1:y1,y2:y1,stroke:'var(--axis)'},s);
+  rows.forEach((r,i)=>{const cx=x0+gw*i+gw/2;
+    [['pred','var(--s1)',-bw-1],['actual','var(--s2)',1]].forEach(([k,c,dx])=>{const y=sy(r[k]);el('path',{d:`M${cx+dx},${y1}V${y+2}a2,2 0 0 1 2,-2h${bw-4}a2,2 0 0 1 2,2V${y1}z`,fill:c},s);});
+    if(i===0||i===rows.length-1){el('text',{x:cx,y:sy(Math.max(r.pred,r.actual))-6,'text-anchor':'middle',class:'v'},s,pc(r.pred)+' / '+pc(r.actual));}
+    el('text',{x:cx,y:y1+14,'text-anchor':'middle'},s,String(i+1));
+    const hit=el('rect',{x:cx-gw/2,y:0,width:gw,height:h,class:'hit',tabindex:0,role:'img','aria-label':`Risk group ${i+1} of 10: predicted ${pc(r.pred)}, actual ${pc(r.actual)}`},s);
+    hover(hit,`<b>Risk group ${i+1} of 10</b>Predicted: ${pc(r.pred)}<br>Actual: ${pc(r.actual)}`);});
+  el('text',{x:(x0+x1)/2,y:h-6,'text-anchor':'middle',class:'n'},s,'Tenths of staff, lowest predicted risk (1) to highest (10)');
+}
+function renderModel(){
+  const m=window.DHSMODEL; if(!m)return;
+  const R=m.results, P=R[m.pick], F=m.forecast, ty='FY'+m.testYear, sy='FY'+m.scoreYear;
+  const nm={rate:"Component rate (the report's default)",glm:'Poisson regression',gbm:'Gradient boosting, tuned',loose:'Gradient boosting, untuned'}, short={glm:'Poisson regression',gbm:'gradient boosting'};
+  const sg=x=>(x>=0?'+':'')+pc(x), dv=x=>x.toFixed(3);
+  $('m-lead').textContent=`Trained on FY${m.trainYear} and tested on ${ty}, a year it had not seen, the ${short[m.pick]} model found ${pc(P.lift10,0)} of leavers in the tenth of staff it ranked riskiest, against ${pc(R.rate.lift10,0)} for the component rate the report uses. It is better at saying who is likely to leave than how many: its ${ty} total was ${sg(P.totalErr)} off, the component rate ${sg(R.rate.totalErr)}.`;
+  $('m-k1-l').textContent='Expected separations, '+sy;$('m-k1').textContent=f0(F.total);
+  $('m-k1-n').innerHTML=`${pc(F.rate)} of ${f0(F.people)} on board; excludes deferred resignations<span class="chip">model</span>`;
+  $('m-k2').textContent=pc(P.lift10,0);$('m-k2-n').innerHTML=`${ty} test. Chance would find 10%; the component rate found ${pc(R.rate.lift10,0)}<span class="chip">test</span>`;
+  $('m-k3').textContent=pc(P.d2,0);$('m-k3-n').innerHTML=`Deviance explained on ${ty}; component rate ${pc(R.rate.d2,0)}<span class="chip">test</span>`;
+  $('m-k4').textContent=sg(P.totalErr);$('m-k4-n').innerHTML=`${f0(P.total)} predicted, ${f0(m.n.testLeavers)} actual in ${ty}<span class="chip">test</span>`;
+
+  $('m-test-t').textContent=`Tested on ${ty}, a year the models had not seen`;
+  $('m-test-s').innerHTML=`Each method learned from FY${m.trainYear} only, then predicted ${ty} separations for ${f0(m.n.testSeg)} groups of staff. The chosen model is in bold.<span class="chip">OPM</span>`;
+  $('m-test').innerHTML='<table><thead><tr><th scope="col" class="t">Method</th><th scope="col" title="Share of the variation in group separation rates the method explains; like R-squared, for counts">Variation explained</th><th scope="col" title="Share of actual leavers in the 10% of staff ranked riskiest">Leavers in riskiest tenth</th><th scope="col">Error on DHS total</th><th scope="col" title="Sum of absolute component errors over total separations">Error across components</th></tr></thead><tbody>'+
+    ['rate','glm','gbm','loose'].map(k=>`<tr${k===m.pick?' class="tot"':''}><td class="t">${nm[k]}</td><td>${pc(R[k].d2,0)}</td><td>${pc(R[k].lift10,0)}</td><td>${sg(R[k].totalErr)}</td><td>${pc(R[k].compWAPE,0)}</td></tr>`).join('')+'</tbody></table>';
+  const c0=m.calibration[0], c9=m.calibration[9];
+  $('m-cal-s').innerHTML=`${ty} staff sorted by predicted risk and cut into tenths. Bars of equal height mean the model's rates are right, not just its ranking. The riskiest tenth left at ${pc(c9.actual,0)}, the safest at ${pc(c0.actual)}.${c9.pred>c9.actual*1.1?' The model overstates the top group and understates the middle ones, so its ranking is more reliable than its exact rates.':''}<span class="chip">test</span>`;
+  calibChart($('m-cal'),m.calibration);
+
+  const rr=m.ratios.filter(r=>r.n>=1000).sort((a,b)=>Math.abs(Math.log(b.ratio))-Math.abs(Math.log(a.ratio))).slice(0,14).sort((a,b)=>b.ratio-a.ratio);
+  $('m-rr-s').innerHTML=`Rate ratios from the Poisson regression, holding the other variables fixed. 2.0 means twice the separation rate of the reference group (${Object.values(m.base).join(', ')}). The 14 largest effects among groups of 1,000 or more.<span class="chip">model</span>`;
+  hbar($('m-rr'),rr.map((r,i)=>({id:i,label:r.level,value:r.ratio,color:r.ratio>=1?'var(--s1)':'var(--neutral)',tip:`<b>${r.var}: ${r.level}</b>${r.ratio.toFixed(2)} times the reference rate<br>${f0(r.n)} staff in training data`})),{fmt:v=>v.toFixed(2)+'x',lw:190,ref:{value:1,label:'1.0 = reference'}});
+
+  $('m-risk-t').textContent='Groups with the highest predicted rates, '+sy;
+  $('m-risk-s').innerHTML=`Model refitted on ${ty} and applied to staff on board in ${DHS.end}. Groups of 100 or more, by predicted rate. The rate is separations over headcount, so it can pass 100% where people join and leave within the year.<span class="chip">model</span>`;
+  $('m-risk').innerHTML='<table><thead><tr><th scope="col" class="t">Component</th><th scope="col" class="t">Occupation</th><th scope="col" class="t">Service</th><th scope="col">On board</th><th scope="col">Expected separations</th><th scope="col">Rate</th></tr></thead><tbody>'+
+    F.riskiest.slice(0,10).map(r=>`<tr><td class="t">${r.c.replace('&','&amp;')}</td><td class="t">${r.o.replace('&','&amp;')}</td><td class="t">${r.s}</td><td>${f0(r.n)}</td><td>${f0(r.exp)}</td><td>${pc(r.rate,0)}</td></tr>`).join('')+'</tbody></table>';
+
+  $('m-comp-t').textContent=`By component: ${ty} test and ${sy} forecast`;
+  $('m-comp-s').innerHTML=`Left: what the chosen model predicted for ${ty} against what happened. Right: its ${sy} forecast with headcount held at ${DHS.end}.<span class="chip">model</span>`;
+  const fb=Object.fromEntries(F.byComp.map(r=>[r.c,r]));
+  $('m-comp').innerHTML=`<table><thead><tr><th scope="col" class="t">Component</th><th scope="col">Predicted ${ty}</th><th scope="col">Actual ${ty}</th><th scope="col">Error</th><th scope="col">Forecast ${sy}</th><th scope="col">Rate</th></tr></thead><tbody>`+
+    Object.keys(m.actualByComp).sort((a,b)=>m.actualByComp[b]-m.actualByComp[a]).map(c=>{const a=m.actualByComp[c],p=P.byComp[c];return `<tr><td class="t">${c.replace('&','&amp;')}</td><td>${f0(p)}</td><td>${f0(a)}</td><td>${sg(p/a-1)}</td><td>${f0(fb[c].exp)}</td><td>${pc(fb[c].rate)}</td></tr>`;}).join('')+
+    `<tr class="tot"><td class="t">Total</td><td>${f0(P.total)}</td><td>${f0(m.n.testLeavers)}</td><td>${sg(P.totalErr)}</td><td>${f0(F.total)}</td><td>${pc(F.rate)}</td></tr></tbody></table>`;
+
+  $('m-sel').innerHTML='<table><thead><tr><th scope="col" class="t">Variable, in the order added</th><th scope="col">Improvement in held-out fit</th><th scope="col" class="t">Decision</th></tr></thead><tbody>'+
+    m.selection.map(r=>`<tr><td class="t">${r.var}</td><td>${r.gain==null?'start':sg(r.gain)}</td><td class="t">${r.cut?'Cut: under 0.2%':'Kept'}</td></tr>`).join('')+'</tbody></table>';
+  const O=m.overfit;
+  $('m-of-s').textContent=`Deviance is the error measure; lower is better. A model that scores far better on the data it was fitted to than on held-out data has memorised noise. The untuned model shows what that looks like. Tuning tried ${m.gbmTried} settings.`;
+  $('m-of').innerHTML=`<table><thead><tr><th scope="col" class="t">Model</th><th scope="col">Fitted data</th><th scope="col">Cross-validation</th><th scope="col">${ty} test</th></tr></thead><tbody>`+
+    ['glm','gbm','loose'].map(k=>`<tr${k===m.pick?' class="tot"':''}><td class="t">${nm[k]}</td><td>${dv(O[k].train)}</td><td>${dv(O[k].cv)}</td><td>${dv(O[k].test)}</td></tr>`).join('')+'</tbody></table>';
+  $('m-lim').innerHTML=[
+    `<b>Groups, not people.</b> OPM's public files have no person identifier, so the model predicts a rate for each of ${f0(m.n.trainSeg)} groups. It cannot say which individual will leave.`,
+    (()=>{const cs=Object.keys(m.actualByComp),w=cs.reduce((a,c)=>Math.abs(P.byComp[c]-m.actualByComp[c])>Math.abs(P.byComp[a]-m.actualByComp[a])?c:a,cs[0]),
+      rp=P.total-P.byComp[w],ra=m.n.testLeavers-m.actualByComp[w];
+      return `<b>It learns from one year, so it cannot see a change in conditions.</b> Most of the miss on the total is ${w}: the model predicted ${f0(P.byComp[w])} separations there and ${f0(m.actualByComp[w])} happened, in a year when ${w} changed in ways one prior year could not show. Across the other ${cs.length-1} components the total was ${sg(rp/ra-1)} off. OPM publishes these files back to 2019; training on several years is the next step.`;})(),
+    `<b>Headcount is an input.</b> The test uses each group's actual average headcount for ${ty}. The ${sy} forecast holds headcount at ${DHS.end}, so it does not include extra separations from people hired during the year.`,
+    `<b>Deferred resignations are left out</b> of training and testing as a one-off programme (${f0(m.n.drpTest)} in ${ty}).`,
+    `<b>Withheld and unstable fields.</b> OPM redacts duty station and pay for most law-enforcement staff, so location and salary could not be used. Appointment type was dropped because about 12,000 FEMA staff moved from non-permanent to permanent between snapshots.`,
+    `<b>Length of service is creditable service.</b> It includes prior military and federal time, so a new hire can appear as long-serving.`,
+    `<b>Prediction, not cause.</b> A high rate ratio flags where to look. It does not show what would change if policy changed.`
+  ].map(t=>'<li>'+t+'</li>').join('');
+}
+
 function route(){
-  const h=(location.hash||'#summary').slice(1), id=['summary','overview','where-to-act','attrition','time-to-hire','drill-down','brief'].includes(h)?h:'summary';
+  const h=(location.hash||'#summary').slice(1), id=['summary','overview','where-to-act','attrition','time-to-hire','drill-down','brief','model'].includes(h)?h:'summary';
   document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+id));document.body.classList.toggle('brief',id==='brief');
   document.querySelectorAll('#tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+id;a.classList.toggle('on',on);if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   render();
