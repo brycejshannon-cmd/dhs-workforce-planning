@@ -72,10 +72,11 @@ def export(d):
     write_csv("component", ["ComponentId", "Component", "PriorYear", "Start", "Target", "TrackId", "Dropout", "Separations", "DeferredResignations",
                             "StartUnder1", "PriorUnder1", "SepsUnder1", "Hired"], rows)
     write_csv("method", ["Method", "MethodOrder"], [["Component rate", 1], ["Tenure-based", 2]])
-    write_csv("sensitivity", ["Input", "InputOrder", "Direction", "DirectionOrder", "AttritionFactor", "TargetFactor", "DropoutFactor"], [
-        ["Attrition rate (10%)", 1, "Lower", 1, 0.9, 1, 1], ["Attrition rate (10%)", 1, "Higher", 2, 1.1, 1, 1],
-        ["Target headcount (1%)", 2, "Lower", 1, 1, 0.99, 1], ["Target headcount (1%)", 2, "Higher", 2, 1, 1.01, 1],
-        ["Pre-start dropout (10%)", 3, "Lower", 1, 1, 1, 0.9], ["Pre-start dropout (10%)", 3, "Higher", 2, 1, 1, 1.1]])
+    write_csv("sensitivity", ["Input", "InputOrder", "Direction", "DirectionOrder", "AttritionFactor", "TargetFactor", "DropoutFactor", "MethodSwitch"], [
+        ["Attrition rate (10%)", 1, "Lower", 1, 0.9, 1, 1, 0], ["Attrition rate (10%)", 1, "Higher", 2, 1.1, 1, 1, 0],
+        ["Target headcount (1%)", 2, "Lower", 1, 1, 0.99, 1, 0], ["Target headcount (1%)", 2, "Higher", 2, 1, 1.01, 1, 0],
+        ["Pre-start dropout (10%)", 3, "Lower", 1, 1, 1, 0.9, 0], ["Pre-start dropout (10%)", 3, "Higher", 2, 1, 1, 1.1, 0],
+        ["Attrition method (other)", 4, "Other method", 3, 1, 1, 1, 1]])
     big = [b for b in d["bench"] if b["e26"] >= 40000 or b["code"] == "ALL"]
     write_csv("benchmark", ["Agency", "IsDHS", "PriorYear", "OnBoard", "Separations", "Quits"],
               [[b["name"].replace("Department of the ", "").replace("Department of ", ""), int(b["code"] == "HS"), b["e25"], b["e26"], b["tot"], b["quit"]] for b in big])
@@ -204,8 +205,8 @@ MEASURES = [
       "Plan scenario applies when no single scenario is selected. The sensitivity factor is 1 except on the sensitivity chart."),
     m("Dropout factor", 'SELECTEDVALUE ( Scenario[Dropout factor], 0.8 ) * SELECTEDVALUE ( Sensitivity[Dropout factor], 1 )', "0.00", "Scenario"),
     m("Target factor", 'SELECTEDVALUE ( Sensitivity[Target factor], 1 )', "0.00", "Scenario"),
-    m("Tenure method", 'IF ( SELECTEDVALUE ( Method[Method], "Component rate" ) = "Tenure-based", 1, 0 )', "0", "Scenario",
-      "1 when the tenure-based attrition method is selected."),
+    m("Tenure method", 'VAR pick = IF ( SELECTEDVALUE ( Method[Method], "Component rate" ) = "Tenure-based", 1, 0 )\nRETURN IF ( SELECTEDVALUE ( Sensitivity[Method switch], 0 ) = 1, 1 - pick, pick )', "0", "Scenario",
+      "1 when the tenure-based attrition method is in use. The sensitivity row for the other method flips it."),
     m("Plan timeline", 'SELECTEDVALUE ( Scenario[Plan timeline], 1 )', "0", "Scenario"),
     m("Scenario label", '"Scenario: " & SELECTEDVALUE ( Scenario[Scenario], "Plan" )', None, "Scenario"),
     m("On-board Sep 2026", "SUM ( Component[Start] )"),
@@ -226,7 +227,7 @@ MEASURES = [
       None, "Hiring requirement", "Walks from on-board to projected headcount and explains any gap to target."),
     m("Offers change per 1% move",
       'VAR pct = IF ( CONTAINSSTRING ( SELECTEDVALUE ( Sensitivity[Input] ), "(1%)" ), 1, 10 )\n'
-      "RETURN IF ( HASONEVALUE ( Sensitivity[Input] ), DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
+      "RETURN IF ( HASONEVALUE ( Sensitivity[Input] ) && SELECTEDVALUE ( Sensitivity[Method switch], 0 ) = 0, DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
       "0.00%", "Sensitivity", "Puts the three inputs on the same footing: percent change in offers for a 1% change in the input."),
     m("Expected separations", row_model("IF ( useTenure = 1, tenureSeps, simpleSeps )"),
       desc="Component rate: average headcount times the FY2026 rate. Tenure-based: tenured staff and first-year staff leave at their own rates, and some new hires leave before year-end."),
@@ -392,7 +393,7 @@ def model():
         table("Method", "method", [("Method", "Method", "string", {"sortByColumn": "MethodOrder"}), ("MethodOrder", "MethodOrder", "int64", H)]),
         table("Sensitivity", "sensitivity", [("Input", "Input", "string", {"sortByColumn": "InputOrder"}), ("InputOrder", "InputOrder", "int64", H),
               ("Direction", "Direction", "string", {"sortByColumn": "DirectionOrder"}), ("DirectionOrder", "DirectionOrder", "int64", H),
-              ("Attrition factor", "AttritionFactor", "double", H), ("Target factor", "TargetFactor", "double", H), ("Dropout factor", "DropoutFactor", "double", H)]),
+              ("Attrition factor", "AttritionFactor", "double", H), ("Target factor", "TargetFactor", "double", H), ("Dropout factor", "DropoutFactor", "double", H), ("Method switch", "MethodSwitch", "int64", H)]),
         table("Benchmark", "benchmark", [("Agency", "Agency", "string"), ("IsDHS", "IsDHS", "int64", H), ("Prior year", "PriorYear", "int64", H),
               ("On board", "OnBoard", "int64", H), ("Separations", "Separations", "int64", H), ("Quits", "Quits", "int64", H)]),
         table("Separations", "separations", [(c, c, "int64", H) for c in ("ComponentId", "OccupationId", "MonthId", "TypeId", "TenureId", "AgeId", "StateId", "Count")],
@@ -620,7 +621,7 @@ def pages():
     ]
     checks = header("Sensitivity and benchmark", "How far the Plan-scenario offer count moves when one input changes, and DHS attrition against other large agencies in FY2026.") + [
         visual("clusteredBarChart", 24, 92, 610, 300, {"Category": [C("Sensitivity", "Input")], "Series": [C("Sensitivity", "Direction")], "Y": [M("Offers change vs base")]},
-               title="Change in tentative offers when one input moves", sort=("Sensitivity", "Input", "c", 1), objects=labels_on),
+               title="Change in tentative offers when one input moves, or the attrition method is switched", sort=("Sensitivity", "Input", "c", 1), objects=labels_on),
         visual("tableEx", 24, 404, 610, 278, {"Values": [C("Sensitivity", "Input"), C("Sensitivity", "Direction"), M("Hires change vs base"), M("Tentative offers"), M("Offers change vs base"), M("Offers change per 1% move")]}, title="Sensitivity detail: each row is a separate what-if", objects={**wrap, "total": [{"properties": {"totals": lit(False)}}], "columnWidth": [{"properties": {"value": lit(v)}, "selector": {"metadata": k}} for k, v in {"Sensitivity.Input": 140, "Sensitivity.Direction": 62, "Separations.Hires change vs base": 88, "Separations.Tentative offers": 84, "Separations.Offers change vs base": 92, "Separations.Offers change per 1% move": 104}.items()]}),
         visual("clusteredBarChart", 646, 92, 610, 590, {"Category": [C("Benchmark", "Agency")], "Y": [M("Agency attrition rate"), M("Agency quit rate")]},
                title="FY2026 attrition and quit rates, agencies with 40,000 or more staff", sort=(MEASURE_TABLE, "Agency attrition rate", "m", 2)),

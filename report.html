@@ -160,7 +160,7 @@ td a.dl{color:var(--accent);text-decoration:underline;font-weight:600}td a.dl:ho
     <div class="card c6"><h2 id="tj-title">On-board headcount: planned hiring vs. no hiring</h2><p class="sub">Quarterly, selected components. Hiring is spread evenly to the target date.</p>
       <div class="legend"><span><i class="line" style="background:var(--s1)"></i>With planned hiring</span><span><i class="line" style="background:var(--s2)"></i>No hiring</span><span><i class="line" style="background:var(--axis)"></i>Target</span></div>
       <div id="ch-traj"></div></div>
-    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, green up. <span id="sens-like"></span><span class="chip">model</span></p>
+    <div class="card c6"><h2 id="sens-title">What moves the offer count</h2><p class="sub">Change in tentative offers when one input moves and the rest hold. Blue is the input going down, green up; the last bar switches the attrition method. <span id="sens-like"></span><span class="chip">model</span></p>
       <div class="legend"><span><i style="background:var(--s1)"></i>Input lower</span><span><i style="background:var(--s2)"></i>Input higher</span></div>
       <div id="ch-sens"></div></div>
     <div class="card c6"><h2 id="occ-title">Hires needed by occupation</h2><p class="sub">Each component's hires shared out by its occupations' FY2026 separations and headcount. Top 12 series, selected components.<span class="chip">OPM shares</span></p><div id="ch-occ"></div></div>
@@ -354,7 +354,7 @@ function model(P={}){
   return C.map(c=>{
     const target = Math.round(c.target*tf), avgAll = (c.e25+c.e26)/2, tot = c.tot-(S.exDrp?c.drp:0);
     let seps, eod, rate;
-    if(S.method==='tenure'){
+    if((P.method||S.method)==='tenure'){
       // staff with a year or more leave at rT; first-year staff at h1; a share of new hires (lost) leaves before year-end
       const rT = (tot-c.s1)/(avgAll-c.avg1), h1 = c.avg1>=30 ? c.s1/c.avg1 : rT;
       const existing = Math.round(mm*y*(rT*(c.start-c.st1)+c.st1*(.5*h1+.5*rT)));
@@ -389,10 +389,10 @@ function occHires(A){
 }
 function tornado(host, rows, fmt){
   const rh=44,[s,w]=svgIn(host,rows.length*rh+24), lw=Math.min(190,w*.36), x0=lw+56, x1=w-56;
-  const max=Math.max(1,...rows.flatMap(r=>[Math.abs(r.lo),Math.abs(r.hi)])), mid=(x0+x1)/2, sx=v=>mid+(x1-x0)/2*v/max;
+  const max=Math.max(1,...rows.flatMap(r=>r.one!=null?[Math.abs(r.one)]:[Math.abs(r.lo),Math.abs(r.hi)])), mid=(x0+x1)/2, sx=v=>mid+(x1-x0)/2*v/max;
   rows.forEach((r,i)=>{const y=i*rh;
     el('text',{x:lw,y:y+rh/2+4,'text-anchor':'end',class:'n'},s,r.label);
-    [[r.lo,'var(--s1)',7,'lower'],[r.hi,'var(--s2)',23,'higher']].forEach(([v,col,dy,word])=>{
+    (r.one!=null?[[r.one,'var(--s4)',15,'switch']]:[[r.lo,'var(--s1)',7,'lower'],[r.hi,'var(--s2)',23,'higher']]).forEach(([v,col,dy,word])=>{
       const a=Math.min(mid,sx(v)), bw=Math.abs(sx(v)-mid);
       if(bw>0.5)el('rect',{x:a,y:y+dy,width:bw,height:14,rx:3,fill:col},s);
       el('text',{x:v<0?a-6:a+bw+6,y:y+dy+11,'text-anchor':v<0?'end':'start',class:'v'},s,(v>0?'+':'')+fmt(v));
@@ -547,6 +547,10 @@ function render(){
   const big=[...sens].sort((a,b)=>Math.max(Math.abs(b.lo),Math.abs(b.hi))-Math.max(Math.abs(a.lo),Math.abs(a.hi)))[0];
   $('sens-title').textContent=base?'A '+(big.label.includes('1%')?'1%':'10%')+' move in '+big.label.split(',')[0].toLowerCase()+' shifts offers by about '+f0(Math.max(Math.abs(big.lo),Math.abs(big.hi))):'What moves the offer count';
   $('sens-like').textContent=base?'Like for like, a 1% move in each input shifts offers by '+sens.map(r=>pc(Math.max(Math.abs(r.lo),Math.abs(r.hi))/base/(r.label.includes('1%')?1:10))+' ('+r.label.split(',')[0].toLowerCase()+')').join(', ')+'.':'';
+  // fourth bar: the other attrition method, a choice of assumption rather than a percentage move
+  {const om=S.method==='tenure'?'rate':'tenure', on=om==='tenure'?'tenure-based':'component-rate', d=tot({method:om},'offers')-base, de=tot({method:om},'eod')-baseE, sg=v=>(v>0?'+':'')+f0(v);
+   if(base)$('sens-like').textContent+=' Switching to the '+on+' attrition method shifts offers by '+sg(d)+' ('+pc(Math.abs(d)/base)+').';
+   sens.push({label:'Switch to '+on+' method',one:d,lo:0,hi:0,tip:`Offers: ${sg(d)}<br>Entries on duty: ${sg(de)}<br>A choice of method, not a percentage move<br>Base: ${f0(base)} offers`});}
   tornado($('ch-sens'),sens,f0);
   const oh=occHires(A), orow=oh.map((v,i)=>({id:i,label:DHS.occ[i],value:Math.round(v)})).filter(r=>r.value>0).sort((a,b)=>b.value-a.value).slice(0,12);
   orow.forEach(r=>r.tip=`<b>${r.label}</b>${f0(r.value)} hires (${pc(eod?r.value/eod:0)} of the requirement)`);

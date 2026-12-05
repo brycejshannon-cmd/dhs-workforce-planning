@@ -210,6 +210,13 @@
             "sourceColumn": "DropoutFactor",
             "summarizeBy": "none",
             "isHidden": true
+          },
+          {
+            "name": "Method switch",
+            "dataType": "int64",
+            "sourceColumn": "MethodSwitch",
+            "summarizeBy": "none",
+            "isHidden": true
           }
         ],
         "partitions": [
@@ -222,7 +229,7 @@
                 "let",
                 "    Source = Csv.Document(Web.Contents(BaseUrl & \"sensitivity.csv\"), [Delimiter=\",\", Encoding=65001, QuoteStyle=QuoteStyle.Csv]),",
                 "    Headers = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),",
-                "    Typed = Table.TransformColumnTypes(Headers, {{\"Input\", type text}, {\"InputOrder\", Int64.Type}, {\"Direction\", type text}, {\"DirectionOrder\", Int64.Type}, {\"AttritionFactor\", type number}, {\"TargetFactor\", type number}, {\"DropoutFactor\", type number}})",
+                "    Typed = Table.TransformColumnTypes(Headers, {{\"Input\", type text}, {\"InputOrder\", Int64.Type}, {\"Direction\", type text}, {\"DirectionOrder\", Int64.Type}, {\"AttritionFactor\", type number}, {\"TargetFactor\", type number}, {\"DropoutFactor\", type number}, {\"MethodSwitch\", Int64.Type}})",
                 "in",
                 "    Typed"
               ]
@@ -392,10 +399,10 @@
           },
           {
             "name": "Tenure method",
-            "expression": "IF ( SELECTEDVALUE ( Method[Method], \"Component rate\" ) = \"Tenure-based\", 1, 0 )",
+            "expression": "VAR pick = IF ( SELECTEDVALUE ( Method[Method], \"Component rate\" ) = \"Tenure-based\", 1, 0 )\nRETURN IF ( SELECTEDVALUE ( Sensitivity[Method switch], 0 ) = 1, 1 - pick, pick )",
             "formatString": "0",
             "displayFolder": "Scenario",
-            "description": "1 when the tenure-based attrition method is selected."
+            "description": "1 when the tenure-based attrition method is in use. The sensitivity row for the other method flips it."
           },
           {
             "name": "Plan timeline",
@@ -461,7 +468,7 @@
           },
           {
             "name": "Offers change per 1% move",
-            "expression": "VAR pct = IF ( CONTAINSSTRING ( SELECTEDVALUE ( Sensitivity[Input] ), \"(1%)\" ), 1, 10 )\nRETURN IF ( HASONEVALUE ( Sensitivity[Input] ), DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
+            "expression": "VAR pct = IF ( CONTAINSSTRING ( SELECTEDVALUE ( Sensitivity[Input] ), \"(1%)\" ), 1, 10 )\nRETURN IF ( HASONEVALUE ( Sensitivity[Input] ) && SELECTEDVALUE ( Sensitivity[Method switch], 0 ) = 0, DIVIDE ( ABS ( [Offers change vs base] ), [Tentative offers] - [Offers change vs base] ) / pct )",
             "formatString": "0.00%",
             "displayFolder": "Sensitivity",
             "description": "Puts the three inputs on the same footing: percent change in offers for a 1% change in the input."
