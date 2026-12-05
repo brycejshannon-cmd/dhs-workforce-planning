@@ -431,7 +431,9 @@ def slicer(x, y, w, h, entity, prop, title, select=None, single=False, dropdown=
             "Expressions": [{"Column": {"Expression": {"SourceRef": {"Source": "s"}}, "Property": prop}}],
             "Values": [[{"Literal": {"Value": "'%s'" % select}}]]}}}]}
         obj.setdefault("general", [{"properties": {}}])[0]["properties"]["filter"] = {"filter": flt}
-    return visual("slicer", x, y, w, h, {"Values": [C(entity, prop)]}, title=title, objects=obj)
+    # Method and Scenario follow the reader from page to page; the other slicers stay local to their page
+    sync = {"syncGroup": {"groupName": entity, "fieldChanges": True, "filterChanges": True}} if entity in ("Method", "Scenario") else None
+    return visual("slicer", x, y, w, h, {"Values": [C(entity, prop)]}, title=title, objects=obj, single_extra=sync)
 
 
 BLUE, NAVY, LIGHT, RED = "#005288", "#003e67", "#0078ae", "#c41230"
